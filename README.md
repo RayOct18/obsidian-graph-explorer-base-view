@@ -71,6 +71,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 
 - Right-click a node for quick actions: open in side panel, new linked note, expand as card, toggle explored, set maturity (submenu), copy wikilink.
 - Right-click empty canvas to create a new note at that spot.
+- Show nodes as title boxes instead of dots (view option).
 
 ## How it works
 

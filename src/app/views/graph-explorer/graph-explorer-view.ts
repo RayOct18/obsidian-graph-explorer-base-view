@@ -38,6 +38,7 @@ import {
 } from '../../utils/hover-preview'
 import { setNoteExplored, setNoteMaturity } from '../../utils/frontmatter-utils'
 import { appendLine, availableNotePath, newNoteFolderFromBase } from '../../utils/new-note'
+import { parseNodeDisplay } from '../../utils/title-box'
 import type {
     EdgeSource,
     ExploredFilter,
@@ -263,7 +264,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onZoomIn: () => this.graphCanvas?.zoomIn(),
             onZoomOut: () => this.graphCanvas?.zoomOut(),
             onZoomToFit: () => this.graphCanvas?.zoomToFit(),
-            onReset: () => this.graphCanvas?.resetView()
+            onReset: () => this.graphCanvas?.resetView(),
+            onToggleNodeDisplay: () => this.toggleNodeDisplay()
         })
         this.addChild(this.zoomControls)
 
@@ -385,6 +387,13 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         if (this.config?.get('sidePanelOpen') !== true) this.config?.set('sidePanelOpen', true)
     }
 
+    private toggleNodeDisplay(): void {
+        const next = parseNodeDisplay(this.config?.get('nodeDisplay')) === 'title' ? 'dot' : 'title'
+        this.config?.set('nodeDisplay', next)
+        this.graphCanvas?.setNodeDisplay(next)
+        this.zoomControls?.setNodeDisplay(next)
+    }
+
     private closeSidePanel(): void {
         this.sidePanel?.hide()
         this.saveComparePath(null)
@@ -429,6 +438,9 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const textScale = clampDisplayScale(this.config?.get('textScale'))
         this.graphCanvas?.setNodeScale(nodeScale)
         this.graphCanvas?.setTextScale(textScale)
+        const nodeDisplay = parseNodeDisplay(this.config?.get('nodeDisplay'))
+        this.graphCanvas?.setNodeDisplay(nodeDisplay)
+        this.zoomControls?.setNodeDisplay(nodeDisplay)
         this.controls?.setScaleValue(nodeScale)
         this.controls?.setTextScaleValue(textScale)
         const cardFontSize = clampCardFontSize(this.config?.get('cardFontSize'))

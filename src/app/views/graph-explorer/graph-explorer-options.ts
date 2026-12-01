@@ -80,6 +80,16 @@ export function getGraphExplorerViewOptions(settings?: PluginSettings): BasesAll
         },
         {
             type: 'dropdown',
+            key: 'nodeDisplay',
+            displayName: 'Show nodes as',
+            default: 'dot',
+            options: {
+                dot: 'Dots',
+                title: 'Title boxes'
+            }
+        },
+        {
+            type: 'dropdown',
             key: 'sizeBy',
             displayName: 'Size nodes by',
             default: s.defaultSizeBy,

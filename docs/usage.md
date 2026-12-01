@@ -70,6 +70,10 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
 
+## Title boxes
+
+Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored); boxes push each other apart so titles do not overlap. Click **•** to go back to dots; the choice is saved per view.
+
 ## New notes from the graph
 
 - Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it in the side panel.

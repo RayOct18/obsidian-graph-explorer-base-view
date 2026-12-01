@@ -1,17 +1,20 @@
 import { Component } from 'obsidian'
+import type { NodeDisplay } from '../utils/title-box'
 
 export interface ZoomCallbacks {
     onZoomIn: () => void
     onZoomOut: () => void
     onZoomToFit: () => void
     onReset: () => void
+    onToggleNodeDisplay: () => void
 }
 
 /**
- * Zoom control buttons positioned on the right side of the graph.
+ * Zoom control buttons positioned on the right side of the graph, plus the dots / title boxes switch.
  */
 export class GraphZoomControls extends Component {
     private controlsEl: HTMLElement
+    private displayBtn: HTMLElement
 
     constructor(containerEl: HTMLElement, callbacks: ZoomCallbacks) {
         super()
@@ -33,6 +36,21 @@ export class GraphZoomControls extends Component {
             })
             this.registerDomEvent(btn, 'click', b.callback)
         }
+
+        this.displayBtn = this.controlsEl.createEl('button', {
+            cls: 'ge-zoom-controls__btn clickable-icon'
+        })
+        this.registerDomEvent(this.displayBtn, 'click', callbacks.onToggleNodeDisplay)
+        this.setNodeDisplay('dot')
+    }
+
+    /** Shows the mode the button switches to. */
+    setNodeDisplay(display: NodeDisplay): void {
+        const toTitles = display === 'dot'
+        this.displayBtn.setText(toTitles ? '▭' : '•')
+        const label = toTitles ? 'Show nodes as title boxes' : 'Show nodes as dots'
+        this.displayBtn.setAttr('aria-label', label)
+        this.displayBtn.setAttr('title', label)
     }
 
     override onunload(): void {

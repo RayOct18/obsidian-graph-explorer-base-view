@@ -80,6 +80,13 @@ When a new business rule is mentioned:
 - Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
 - The new note is selected and opened in the side panel once Bases includes it in the graph
 
+## Title Boxes
+
+- View option "Show nodes as" (`nodeDisplay`): `dot` (default, unset counts as dot) or `title` — each node drawn as a rounded box holding its title instead of a dot + label. A button under the zoom buttons (▭ / •) switches it and saves the choice per view
+- Box text follows the Text size slider; font 36 graph units × text scale (Ray found 14 too small); wraps at any character (Chinese titles have no spaces) to at most 2 lines of 12 × font size, last line cut with "…". Size by connections does not apply to boxes
+- Box: theme background tinted with the node color; border in the node color, green when explored, dashed and faded for external / frontier nodes. Hover / selected / focus / batch outlines follow the box shape
+- Boxes are kept apart by the card-avoid force (each box counts as a card of its own size), so titles do not overlap
+
 ## Context Menu
 
 - Node menu kept short (Ray): no Open in new tab, no batch selection entry (Shift+Enter remains); the 4 maturity levels sit in a Set maturity › submenu that opens on hover, to the left when there is no room on the right

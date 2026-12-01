@@ -15,6 +15,12 @@ import { carryOverPositions } from '../utils/layout-carry-over'
 import type { CameraState } from '../utils/view-state'
 import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
+import {
+    layoutTitleBox,
+    titleBoxMetrics,
+    type NodeDisplay,
+    type TitleBoxLayout
+} from '../utils/title-box'
 
 export interface GraphCanvasCallbacks {
     onNodeClick: (node: GraphNode) => void
@@ -96,6 +102,9 @@ export class GraphCanvas extends Component {
     private nodeSpacing = DEFAULT_SETTINGS.nodeSpacing
     private nodeScale = DISPLAY_SCALE_DEFAULT
     private textScale = DISPLAY_SCALE_DEFAULT
+    private nodeDisplay: NodeDisplay = 'dot'
+    private titleBoxes: Map<string, { key: string; layout: TitleBoxLayout }> = new Map()
+    private measureCtx: CanvasRenderingContext2D | null = null
     private initialZoomDone = false
     /** Camera to restore on first load instead of zoom-to-fit */
     private initialCamera: CameraState | null = null
@@ -283,7 +292,17 @@ export class GraphCanvas extends Component {
     }
 
     setTextScale(scale: number): void {
-        this.textScale = Math.max(20, Math.min(300, scale))
+        const next = Math.max(20, Math.min(300, scale))
+        if (next === this.textScale) return
+        this.textScale = next
+        // Title boxes change size with the text
+        if (this.nodeDisplay === 'title') this.graph?.d3ReheatSimulation()
+    }
+
+    setNodeDisplay(display: NodeDisplay): void {
+        if (display === this.nodeDisplay) return
+        this.nodeDisplay = display
+        this.graph?.d3ReheatSimulation()
     }
 
     private applyForceConfig(): void {
@@ -295,7 +314,9 @@ export class GraphCanvas extends Component {
         const center = this.graph.d3Force('center') as CenterForce | undefined
         center?.strength(0.03)
         if (!this.graph.d3Force('cardAvoid')) {
-            const avoid = createCardAvoidForce((id): CardSize | null => this.cardSizes[id] ?? null)
+            const avoid = createCardAvoidForce(
+                (id): CardSize | null => this.cardSizes[id] ?? this.getTitleBoxSize(id)
+            )
             this.graph.d3Force(
                 'cardAvoid',
                 avoid as unknown as Parameters<typeof this.graph.d3Force>[1]
@@ -713,6 +734,17 @@ export class GraphCanvas extends Component {
         const factor = 1 - Math.exp(-GraphCanvas.FADE_SPEED * 0.016)
         const alpha = prevAlpha + (targetAlpha - prevAlpha) * factor
         this.nodeAlphas.set(node.id, alpha)
+
+        if (this.nodeDisplay === 'title') {
+            this.paintTitleNode(node, ctx, globalScale, color, alpha, {
+                isSelected,
+                isHovered,
+                isFocused,
+                isBatchSelected
+            })
+            return
+        }
+
         const ringGap = size * 0.15 // proportional gap for interaction rings
         const ringWidth = Math.max(size * 0.08, 1) / globalScale
 
@@ -858,12 +890,150 @@ export class GraphCanvas extends Component {
     ): void {
         const x = node.x ?? 0
         const y = node.y ?? 0
+        if (this.nodeDisplay === 'title') {
+            const { w, h } = this.getTitleBox(node)
+            ctx.fillStyle = color
+            ctx.fillRect(x - w / 2, y - h / 2, w, h)
+            return
+        }
         const size = this.getNodeSize(node)
         const hitRadius = Math.max(6, size + 2)
         ctx.beginPath()
         ctx.arc(x, y, hitRadius, 0, 2 * Math.PI)
         ctx.fillStyle = color
         ctx.fill()
+    }
+
+    // ── Title boxes ───────────────────────────────────────────
+
+    private titleFont(bold: boolean): string {
+        return `${bold ? 'bold ' : ''}${titleBoxMetrics(this.textScale).fontSize}px sans-serif`
+    }
+
+    /** Box for a node's title, cached per title and text size (bold text is measured too). */
+    private getTitleBox(node: GraphNode): TitleBoxLayout {
+        const metrics = titleBoxMetrics(this.textScale)
+        const key = `${node.name}|${metrics.fontSize}`
+        const cached = this.titleBoxes.get(node.id)
+        if (cached?.key === key) return cached.layout
+
+        this.measureCtx ??= createEl('canvas').getContext('2d')
+        const ctx = this.measureCtx
+        const measure = (text: string): number => {
+            if (!ctx) return text.length * metrics.fontSize
+            ctx.font = this.titleFont(true)
+            return ctx.measureText(text).width
+        }
+        const layout = layoutTitleBox(node.name, measure, metrics)
+        this.titleBoxes.set(node.id, { key, layout })
+        return layout
+    }
+
+    private getTitleBoxSize(id: string): CardSize | null {
+        if (this.nodeDisplay !== 'title') return null
+        const node = this.nodeMap.get(id)
+        if (!node) return null
+        const { w, h } = this.getTitleBox(node)
+        return { w, h }
+    }
+
+    private paintTitleNode(
+        node: GraphNode,
+        ctx: CanvasRenderingContext2D,
+        globalScale: number,
+        color: string,
+        alpha: number,
+        state: {
+            isSelected: boolean
+            isHovered: boolean
+            isFocused: boolean
+            isBatchSelected: boolean
+        }
+    ): void {
+        const x = node.x ?? 0
+        const y = node.y ?? 0
+        const box = this.getTitleBox(node)
+        const metrics = titleBoxMetrics(this.textScale)
+        const radius = metrics.fontSize * 0.35
+        const line = 1 / globalScale
+        const outline = (grow: number): void => {
+            ctx.beginPath()
+            ctx.roundRect(
+                x - box.w / 2 - grow,
+                y - box.h / 2 - grow,
+                box.w + grow * 2,
+                box.h + grow * 2,
+                radius + grow
+            )
+        }
+
+        // Interaction outlines, inner → outer: hover glow, selected, focus / batch
+        const gap = metrics.fontSize * 0.3
+        if (state.isHovered) {
+            outline(gap * 1.5)
+            ctx.fillStyle = color.replace(/[\d.]+\)$/, '0.3)')
+            ctx.fill()
+        }
+        if (state.isSelected) {
+            outline(gap * 2.5)
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.8)'
+            ctx.lineWidth = line * 2
+            ctx.stroke()
+        }
+        if (state.isFocused) {
+            outline(gap * 3.5)
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)'
+            ctx.lineWidth = line * 2
+            ctx.stroke()
+        }
+        if (state.isBatchSelected) {
+            outline(gap * 3.5)
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)'
+            ctx.lineWidth = line * 2
+            ctx.setLineDash([3 * line, 3 * line])
+            ctx.stroke()
+            ctx.setLineDash([])
+        }
+
+        const faded = node.external || node.frontier
+        ctx.globalAlpha = alpha * (faded ? 0.6 : 1)
+
+        // Background, then a tint of the node color so the status still reads at a glance
+        outline(0)
+        ctx.fillStyle = this.isDark ? 'rgb(32, 32, 38)' : 'rgb(255, 255, 255)'
+        ctx.fill()
+        ctx.fillStyle = color
+        ctx.globalAlpha = alpha * (faded ? 0.1 : 0.18)
+        ctx.fill()
+
+        // Border: node color, green when explored, dashed outside the base
+        const explored = node.explored && !faded
+        ctx.globalAlpha = alpha * (faded ? 0.6 : 1)
+        ctx.strokeStyle = explored
+            ? this.isDark
+                ? 'rgba(34, 197, 94, 0.9)'
+                : 'rgba(22, 163, 74, 0.9)'
+            : color
+        ctx.lineWidth = Math.max(line * (explored ? 2.5 : 1.5), metrics.fontSize * 0.08)
+        if (faded) ctx.setLineDash([4 * line, 3 * line])
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        if (node.graduatedNotes.length > 0 && !faded) {
+            ctx.beginPath()
+            ctx.arc(x + box.w / 2, y - box.h / 2, metrics.fontSize * 0.3, 0, 2 * Math.PI)
+            ctx.fillStyle = this.isDark ? 'rgba(168, 85, 247, 0.9)' : 'rgba(147, 51, 234, 0.9)'
+            ctx.fill()
+        }
+
+        const isPrimary = state.isSelected || state.isHovered || state.isFocused
+        ctx.font = this.titleFont(isPrimary)
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = this.isDark ? 'rgba(255, 255, 255, 0.92)' : 'rgba(0, 0, 0, 0.88)'
+        const top = y - ((box.lines.length - 1) * metrics.lineHeight) / 2
+        box.lines.forEach((text, i) => ctx.fillText(text, x, top + i * metrics.lineHeight))
+        ctx.globalAlpha = 1
     }
 
     // ── Link rendering ────────────────────────────────────────
