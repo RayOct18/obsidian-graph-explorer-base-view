@@ -52,10 +52,10 @@ When a new business rule is mentioned:
 
 ## Note Cards
 
-- Double-click a node toggles it as an expanded card (right-click → Expand as card / Collapse card does the same). "Open in new tab" moved to the right-click menu only. Frontier nodes cannot expand
+- Double-click a node toggles it as an expanded card (right-click → Expand as card / Collapse card does the same). Open in a tab: side panel title (no context menu entry). Frontier nodes cannot expand
 - Cards are HTML overlays (`GraphCardLayer`) above the canvas, repositioned after every frame (`onRenderFramePost`): graph-space rectangle centered on the node → screen via `graph2ScreenCoords`, `scale(zoom)`. Size is in graph units, so cards scale with the zoom
 - Card content is the same markdown embed editor as the side panel; pending edits are flushed before a card is removed
-- Card header ◨ button: flushes the card's edits, collapses the card, selects the note and opens it in the side panel (replaces the earlier ↗ open-in-tab button; new tab stays in the context menu)
+- Card header ◨ button: flushes the card's edits, collapses the card, selects the note and opens it in the side panel (replaces the earlier ↗ open-in-tab button)
 - Properties start collapsed in cards (embed's shared fold state, like Canvas cards: expanding them in one card expands them in all cards); the side panel keeps the note's own fold state
 - Card text size comes from the left panel's Card slider (8–40 px, default 24; cards scale with the zoom, so this is the size at zoom 1), saved per view as `cardFontSize`; applied as `--ge-card-font-size` on the card layer, properties 1 px smaller; `font-size: … !important` is set on every editor level inside the card body (embed, source view, cm-editor, scroller, preview), because the variables alone and a plain `font-size` on the card body did not reach the editor text under the Minimal theme. `--font-text-size` / `--font-adaptive-normal` are overridden too. Tables get 0.875 × the card size the same way (`--table-text-size` is also resolved on body)
 - Other nodes are kept out of cards by the `cardAvoid` d3 force (rectangle + 16 px padding, push along the shorter axis; cards push each other apart; pinned nodes do not move)
@@ -72,6 +72,17 @@ When a new business rule is mentioned:
 - A splitter between the notes sets the lower height (min 80 px each side, default half); ✕ on the lower note closes it; closing the panel closes it too. Pending edits are flushed before its editor goes away
 - Saved per view as `sidePanelCompare` (path, empty when none) and restored with the panel
 - Double-click uses the native `dblclick` event (OS double-click speed), not a timer around force-graph clicks: the first click selects, reveals neighbors and re-lays out the graph, which delayed the second click past the old 400 ms window. The node is the one under the first click (it may have moved by the second). A click within 500 ms of a node click is treated as the second half of a double-click: it does not reselect, and on the background it does not deselect
+
+## New Notes
+
+- Right-click background → New note (pinned at the click point); right-click node → New linked note (link appended on a new line at the end of the clicked note, via `generateMarkdownLink`, so Obsidian's link format settings apply). Frontier nodes get no New linked note
+- Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location. Same rule as Ray's base-new-note-folder vault plugin, so both agree
+- Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
+- The new note is selected and opened in the side panel once Bases includes it in the graph
+
+## Context Menu
+
+- Node menu kept short (Ray): no Open in new tab, no batch selection entry (Shift+Enter remains); the 4 maturity levels sit in a Set maturity › submenu that opens on hover, to the left when there is no room on the right
 
 ## Hover Preview
 

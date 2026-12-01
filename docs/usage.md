@@ -16,18 +16,19 @@ nav_order: 2
 
 ### Mouse
 
-| Action            | Effect                                                                            |
-| ----------------- | --------------------------------------------------------------------------------- |
-| Click node        | Select node; the side panel follows it only when already open                     |
-| Ctrl/Cmd + hover  | Page preview of the note (also: hover, then press Ctrl/Cmd)                       |
-| Double-click node | Expand the note into an editable card on the graph (again to collapse)            |
-| Right-click node  | Context menu (open, explored toggle, set maturity, copy wikilink, batch select)   |
-| Drag node         | Reposition it in the graph (position is saved and restored on reopen)             |
-| Shift+drag node   | Move the node and all its direct neighbors as a group                             |
-| Scroll wheel      | Zoom in/out                                                                       |
-| Click background  | Deselect node, close side panel                                                   |
-| Reopen view       | Returns to the last zoom, position and selected note (with its side panel)        |
-| Panel toggle      | Button beside the left panel hides/shows controls + minimap (remembered per view) |
+| Action                 | Effect                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Click node             | Select node; the side panel follows it only when already open                                                   |
+| Ctrl/Cmd + hover       | Page preview of the note (also: hover, then press Ctrl/Cmd)                                                     |
+| Double-click node      | Expand the note into an editable card on the graph (again to collapse)                                          |
+| Right-click node       | Context menu (open in side panel, new linked note, expand card, explored toggle, set maturity ›, copy wikilink) |
+| Right-click background | **New note** at that spot                                                                                       |
+| Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                           |
+| Shift+drag node        | Move the node and all its direct neighbors as a group                                                           |
+| Scroll wheel           | Zoom in/out                                                                                                     |
+| Click background       | Deselect node, close side panel                                                                                 |
+| Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                      |
+| Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                               |
 
 ### Keyboard
 
@@ -61,13 +62,20 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 - Cards scale with the zoom, like Canvas cards, and follow their node.
 - Other nodes move out of the way of a card.
 - Drag the card header to move it (the node is pinned there); drag the bottom-right corner to resize.
-- **◨** moves the note to the side panel (the card collapses), **✕** collapses the card. Right-click → **Open in new tab** opens a tab.
+- **◨** moves the note to the side panel (the card collapses), **✕** collapses the card. To open the note in a tab, open it in the side panel and click its title.
 - Expanded cards and their sizes are remembered per view.
 - The **Card** slider in the left panel sets the text size inside cards (8–40 px, default 24 at zoom 1), saved per view.
 
 ## Side panel
 
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
+
+## New notes from the graph
+
+- Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it in the side panel.
+- Right-click a node → **New linked note**: same, and adds a link to the new note on a new line at the end of the clicked note.
+- Folder: the base file's `newNoteFolder` key, else the folder of its only `file.inFolder("…")` filter, else Obsidian's default location for new notes. A base embedded in a note uses the default location.
+- A note the base filters out is created but does not appear in the graph.
 
 To compare two notes, right-click another node → **Open below in side panel**: it opens with its own editor in the lower half of the panel. Drag the bar between them to change the split; ✕ on the lower note closes it. The lower note is remembered with the panel. Clicking a node switches the note that last had the cursor (marked with an accent bar on its header), so click into the lower note first to switch it.
 
@@ -183,7 +191,7 @@ Frontier nodes follow the same choice. External nodes appear only if a kept edge
 
 ## Batch operations
 
-1. Right-click a node and select **Add to batch selection**, or press **Shift+Enter** on a focused node
+1. Press **Shift+Enter** on a focused node
 2. Repeat to select multiple nodes
 3. Use the **Toggle explored** button to flip all their explored statuses at once
 4. Use the **Set maturity** dropdown to assign a maturity level to all selected nodes
@@ -203,7 +211,7 @@ The plugin tracks which notes you've explored via a frontmatter property (defaul
 The plugin reads and writes a maturity level frontmatter property (default: `maturity`). Set maturity via:
 
 - **Side panel dropdown** — color-coded selector in the action buttons row
-- **Context menu** — right-click a node and pick a maturity level
+- **Context menu** — right-click a node → **Set maturity ›** and pick a level
 - **Batch actions** — set maturity on all selected nodes at once
 
 Maturity levels: `stub`, `draft`, `substantial`, `mature`. Setting "No maturity" removes the property from frontmatter.

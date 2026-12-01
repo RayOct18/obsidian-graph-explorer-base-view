@@ -953,7 +953,6 @@ body.ge-card-dragging * {
     background-color: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    overflow: hidden;
 }
 
 .ge-context-menu--hidden {
@@ -989,6 +988,31 @@ body.ge-card-dragging * {
 
 .ge-context-menu__label {
     @apply truncate;
+}
+
+/* Submenu: shown beside its row on hover */
+.ge-context-menu__item--group {
+    position: relative;
+}
+
+.ge-context-menu__chevron {
+    margin-left: auto;
+    color: var(--text-muted);
+}
+
+.ge-context-menu__submenu {
+    display: none;
+    top: -1px;
+    left: 100%;
+}
+
+.ge-context-menu__submenu--left {
+    left: auto;
+    right: 100%;
+}
+
+.ge-context-menu__item--group:hover > .ge-context-menu__submenu {
+    display: flex;
 }
 
 /* ========================================

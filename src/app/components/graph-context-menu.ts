@@ -1,15 +1,21 @@
 import { Component } from 'obsidian'
-import type { GraphNode } from '../types/graph-types'
 
-export interface ContextMenuAction {
+export interface ContextMenuItem {
     label: string
     icon?: string
     callback: () => void
     disabled?: boolean
 }
 
+/** A menu entry: an action, or a group whose items open beside it on hover. */
+export type ContextMenuAction =
+    | ContextMenuItem
+    | (Omit<ContextMenuItem, 'callback'> & {
+          submenu: ContextMenuItem[]
+      })
+
 /**
- * Right-click context menu overlay for graph nodes.
+ * Right-click context menu overlay for graph nodes and empty canvas.
  */
 export class GraphContextMenu extends Component {
     private menuEl: HTMLElement
@@ -25,7 +31,7 @@ export class GraphContextMenu extends Component {
         this.menuEl.remove()
     }
 
-    show(_node: GraphNode, x: number, y: number, actions: ContextMenuAction[]): void {
+    show(x: number, y: number, actions: ContextMenuAction[]): void {
         this.menuEl.empty()
         this.menuEl.removeClass('ge-context-menu--hidden')
 
@@ -33,22 +39,9 @@ export class GraphContextMenu extends Component {
         this.menuEl.style.left = `${x}px`
         this.menuEl.style.top = `${y}px`
 
-        // Actions
         for (const action of actions) {
-            const item = this.menuEl.createDiv({
-                cls: `ge-context-menu__item${action.disabled ? ' ge-context-menu__item--disabled' : ''}`
-            })
-            if (action.icon) {
-                item.createSpan({ cls: 'ge-context-menu__icon', text: action.icon })
-            }
-            item.createSpan({ cls: 'ge-context-menu__label', text: action.label })
-            if (!action.disabled) {
-                item.addEventListener('click', (e) => {
-                    e.stopPropagation()
-                    action.callback()
-                    this.hide()
-                })
-            }
+            if ('submenu' in action) this.renderSubmenu(this.menuEl, action)
+            else this.renderItem(this.menuEl, action)
         }
 
         // Adjust position if overflowing
@@ -77,6 +70,46 @@ export class GraphContextMenu extends Component {
                 activeDocument.addEventListener('click', this.dismissHandler)
             }
         }, 0)
+    }
+
+    private renderItem(parent: HTMLElement, action: ContextMenuItem): void {
+        const item = this.createRow(parent, action)
+        if (action.disabled) return
+        item.addEventListener('click', (e) => {
+            e.stopPropagation()
+            action.callback()
+            this.hide()
+        })
+    }
+
+    private renderSubmenu(
+        parent: HTMLElement,
+        group: Omit<ContextMenuItem, 'callback'> & { submenu: ContextMenuItem[] }
+    ): void {
+        const row = this.createRow(parent, group)
+        row.addClass('ge-context-menu__item--group')
+        row.createSpan({ cls: 'ge-context-menu__chevron', text: '\u203A' })
+        const sub = row.createDiv({ cls: 'ge-context-menu ge-context-menu__submenu' })
+        for (const item of group.submenu) this.renderItem(sub, item)
+
+        // Opens to the left when there is no room on the right
+        row.addEventListener('mouseenter', () => {
+            sub.removeClass('ge-context-menu__submenu--left')
+            const area = this.menuEl.parentElement?.getBoundingClientRect()
+            if (area && sub.getBoundingClientRect().right > area.right) {
+                sub.addClass('ge-context-menu__submenu--left')
+            }
+        })
+        row.addEventListener('click', (e) => e.stopPropagation())
+    }
+
+    private createRow(parent: HTMLElement, action: Omit<ContextMenuItem, 'callback'>): HTMLElement {
+        const row = parent.createDiv({
+            cls: `ge-context-menu__item${action.disabled ? ' ge-context-menu__item--disabled' : ''}`
+        })
+        if (action.icon) row.createSpan({ cls: 'ge-context-menu__icon', text: action.icon })
+        row.createSpan({ cls: 'ge-context-menu__label', text: action.label })
+        return row
     }
 
     hide(): void {

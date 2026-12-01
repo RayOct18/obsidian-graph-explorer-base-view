@@ -75,7 +75,7 @@ Any other frontmatter properties are available for color-by and size-by visualiz
 The plugin can both read and write maturity levels. You can set a note's maturity from:
 
 - **Side panel** — color-coded dropdown in the action buttons row
-- **Context menu** — right-click a node and pick from the 4 maturity levels
+- **Context menu** — right-click a node → **Set maturity ›** and pick one of the 4 levels
 - **Batch actions** — select multiple nodes and set maturity on all at once
 
 Setting "No maturity" removes the property from the note's frontmatter.

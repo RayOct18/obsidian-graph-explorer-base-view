@@ -1,4 +1,4 @@
-import { BasesView, debounce, Platform, setIcon, TFile } from 'obsidian'
+import { BasesView, debounce, Notice, parseYaml, Platform, setIcon, TFile } from 'obsidian'
 import type { Debouncer, HoverParent, HoverPopover, QueryController } from 'obsidian'
 import type { GraphExplorerPlugin } from '../../plugin'
 import { GRAPH_EXPLORER_VIEW_TYPE } from './graph-explorer.constants'
@@ -17,6 +17,7 @@ import { GraphControls } from '../../components/graph-controls'
 import { GraphZoomControls } from '../../components/graph-zoom-controls'
 import { GraphContextMenu } from '../../components/graph-context-menu'
 import type { ContextMenuAction } from '../../components/graph-context-menu'
+import { NewNoteModal } from '../../components/new-note-modal'
 import { GraphMinimap } from '../../components/graph-minimap'
 import { GraphLegend } from '../../components/graph-legend'
 import type { LegendConfig, LegendEntry, LegendSection } from '../../components/graph-legend'
@@ -36,6 +37,7 @@ import {
     type PopoverLike
 } from '../../utils/hover-preview'
 import { setNoteExplored, setNoteMaturity } from '../../utils/frontmatter-utils'
+import { appendLine, availableNotePath, newNoteFolderFromBase } from '../../utils/new-note'
 import type {
     EdgeSource,
     ExploredFilter,
@@ -82,6 +84,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private expandedCards: ExpandedCards = {}
     /** Timer for opening the side panel on a second click of the selected note */
     private pendingPanelOpen: number | null = null
+    /** Note just created from the graph; selected and opened once Bases reports it */
+    private pendingNewNotePath: string | null = null
     private debouncedUpdate: Debouncer<[], void>
     private initialized = false
     private activePreset = ''
@@ -159,6 +163,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onNodeDoubleClick: (node) => this.handleNodeDoubleClick(node),
             onBackgroundClick: () => this.handleBackgroundClick(),
             onNodeRightClick: (node, event) => this.handleNodeRightClick(node, event),
+            onBackgroundRightClick: (event, position) =>
+                this.handleBackgroundRightClick(event, position),
             onBatchSelectionChange: (ids) => this.handleBatchSelectionChange(ids),
             onNodeDragEnd: (nodeId, x, y) => this.handleNodeDragEnd(nodeId, x, y),
             onNodeHover: (node, event) => this.handleNodeHover(node, event),
@@ -631,6 +637,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             this.pendingSelectionRestore = false
             this.restoreSelection()
         }
+
+        this.openPendingNewNote()
     }
 
     private computeStats(): GraphStats {
@@ -789,13 +797,6 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.openSidePanel(node)
     }
 
-    private openInTab(path: string): void {
-        const file = this.app.vault.getAbstractFileByPath(path)
-        if (file instanceof TFile) {
-            void this.app.workspace.getLeaf('tab').openFile(file)
-        }
-    }
-
     /** Expands (size) or collapses (null) a card, then saves the set of cards in the view config. */
     private setCard(path: string, size: CardSize | null): void {
         const next = { ...this.expandedCards }
@@ -856,14 +857,27 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     // ── Context menu ──────────────────────────────────────────
 
     private handleNodeRightClick(node: GraphNode, event: MouseEvent): void {
+        this.showContextMenu(event, this.getContextMenuActions(node))
+    }
+
+    private handleBackgroundRightClick(
+        event: MouseEvent,
+        position: { x: number; y: number }
+    ): void {
+        this.showContextMenu(event, [
+            {
+                label: 'New note',
+                icon: '+',
+                callback: () => this.promptNewNote(null, position)
+            }
+        ])
+    }
+
+    private showContextMenu(event: MouseEvent, actions: ContextMenuAction[]): void {
         const graphArea = this.viewEl?.querySelector('.ge-graph-area')
         if (!graphArea) return
         const rect = graphArea.getBoundingClientRect()
-        const x = event.clientX - rect.left
-        const y = event.clientY - rect.top
-
-        const actions = this.getContextMenuActions(node)
-        this.contextMenu?.show(node, x, y, actions)
+        this.contextMenu?.show(event.clientX - rect.left, event.clientY - rect.top, actions)
     }
 
     private getContextMenuActions(node: GraphNode): ContextMenuAction[] {
@@ -880,14 +894,14 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
         if (!node.frontier) {
             actions.push({
+                label: 'New linked note',
+                icon: '+',
+                callback: () => this.promptNewNote(node, null)
+            })
+            actions.push({
                 label: 'Open below in side panel',
                 icon: '\u2B13',
                 callback: () => this.openInLowerPanel(node)
-            })
-            actions.push({
-                label: 'Open in new tab',
-                icon: '\u2197',
-                callback: () => this.openInTab(node.id)
             })
             const expanded = node.id in this.expandedCards
             actions.push({
@@ -907,19 +921,21 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
         if (!node.external && !node.frontier) {
             const maturityLevels: { value: MaturityLevel; label: string; icon: string }[] = [
-                { value: 'stub', label: 'Set maturity: Stub', icon: '\u{1F7E0}' },
-                { value: 'draft', label: 'Set maturity: Draft', icon: '\u{1F7E1}' },
-                { value: 'substantial', label: 'Set maturity: Substantial', icon: '\u{1F535}' },
-                { value: 'mature', label: 'Set maturity: Mature', icon: '\u{1F7E2}' }
+                { value: 'stub', label: 'Stub', icon: '\u{1F7E0}' },
+                { value: 'draft', label: 'Draft', icon: '\u{1F7E1}' },
+                { value: 'substantial', label: 'Substantial', icon: '\u{1F535}' },
+                { value: 'mature', label: 'Mature', icon: '\u{1F7E2}' }
             ]
-            for (const level of maturityLevels) {
-                actions.push({
+            actions.push({
+                label: 'Set maturity',
+                icon: '\u25D4',
+                submenu: maturityLevels.map((level) => ({
                     label: level.label,
                     icon: level.icon,
                     callback: () => void this.handleSetMaturity(node, level.value),
                     disabled: node.maturity === level.value
-                })
-            }
+                }))
+            })
         }
 
         if (!node.frontier) {
@@ -933,14 +949,92 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             })
         }
 
-        const isBatchSelected = this.graphCanvas?.getBatchSelectedIds().has(node.id) ?? false
-        actions.push({
-            label: isBatchSelected ? 'Remove from selection' : 'Add to selection',
-            icon: isBatchSelected ? '\u2212' : '\u002B',
-            callback: () => this.graphCanvas?.toggleBatchSelect(node.id)
-        })
-
         return actions
+    }
+
+    // ── New notes ─────────────────────────────────────────────
+
+    /** Asks for a name, then creates the note; `from` gets a link to it, `position` pins it. */
+    private promptNewNote(from: GraphNode | null, position: { x: number; y: number } | null): void {
+        const heading = from ? `New note linked from ${from.name}` : 'New note'
+        new NewNoteModal(this.app, heading, (name) => {
+            void this.createNote(name, from, position)
+        }).open()
+    }
+
+    private async createNote(
+        name: string,
+        from: GraphNode | null,
+        position: { x: number; y: number } | null
+    ): Promise<void> {
+        const folder =
+            (await this.newNoteFolder()) ?? this.app.fileManager.getNewFileParent('').path
+        if (folder !== '/' && !this.app.vault.getFolderByPath(folder)) {
+            await this.app.vault.createFolder(folder)
+        }
+        const path = availableNotePath(
+            folder,
+            name,
+            (p) => this.app.vault.getAbstractFileByPath(p) !== null
+        )
+        let file: TFile
+        try {
+            file = await this.app.vault.create(path, '')
+        } catch (error) {
+            log(`Could not create ${path}`, 'error', error)
+            new Notice(`Could not create ${path}`)
+            return
+        }
+
+        if (position) this.handleNodeDragEnd(file.path, position.x, position.y)
+
+        const source = from ? this.app.vault.getAbstractFileByPath(from.id) : null
+        if (source instanceof TFile) {
+            const link = this.app.fileManager.generateMarkdownLink(file, source.path)
+            await this.app.vault.process(source, (content) => appendLine(content, link))
+        }
+
+        this.pendingNewNotePath = file.path
+        this.openPendingNewNote()
+    }
+
+    /** Folder the base asks new notes to go to (see newNoteFolderFromBase), if any. */
+    private async newNoteFolder(): Promise<string | null> {
+        const baseFile = this.findBaseFile()
+        if (!baseFile) return null
+        try {
+            return newNoteFolderFromBase(parseYaml(await this.app.vault.cachedRead(baseFile)))
+        } catch (error) {
+            log(`Could not read ${baseFile.path}`, 'warn', error)
+            return null
+        }
+    }
+
+    /** The .base file whose tab holds this view; null for a base embedded in a note. */
+    private findBaseFile(): TFile | null {
+        let found: TFile | null = null
+        this.app.workspace.iterateAllLeaves((leaf) => {
+            const file = (leaf.view as { file?: unknown }).file
+            if (
+                !found &&
+                file instanceof TFile &&
+                file.extension === 'base' &&
+                leaf.view.containerEl.contains(this.containerEl)
+            ) {
+                found = file
+            }
+        })
+        return found
+    }
+
+    /** Selects the just-created note and opens it in the side panel once it is in the graph. */
+    private openPendingNewNote(): void {
+        const path = this.pendingNewNotePath
+        if (!path || !this.currentGraphData.nodes.some((n) => n.id === path)) return
+        this.pendingNewNotePath = null
+        this.selectNode(path)
+        const node = this.currentGraphData.nodes.find((n) => n.id === path)
+        if (node) this.openSidePanel(node)
     }
 
     // ── Batch operations ──────────────────────────────────────

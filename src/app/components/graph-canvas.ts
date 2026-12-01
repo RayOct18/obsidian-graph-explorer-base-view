@@ -21,6 +21,8 @@ export interface GraphCanvasCallbacks {
     onNodeDoubleClick: (node: GraphNode) => void
     onBackgroundClick: () => void
     onNodeRightClick: (node: GraphNode, event: MouseEvent) => void
+    /** Right-click on empty canvas; position is in graph coordinates */
+    onBackgroundRightClick?: (event: MouseEvent, position: { x: number; y: number }) => void
     onBatchSelectionChange: (selectedIds: Set<string>) => void
     onNodeDragEnd: (nodeId: string, x: number, y: number) => void
     /** Pointer entered (node) or left (null) a node; event is the latest pointer event */
@@ -187,6 +189,16 @@ export class GraphCanvas extends Component {
             .onNodeRightClick((node: GraphNode, event: MouseEvent) => {
                 event.preventDefault()
                 this.callbacks.onNodeRightClick(node, event)
+            })
+            .onBackgroundRightClick((event: MouseEvent) => {
+                event.preventDefault()
+                if (!this.graph) return
+                const rect = this.canvasContainerEl.getBoundingClientRect()
+                const position = this.graph.screen2GraphCoords(
+                    event.clientX - rect.left,
+                    event.clientY - rect.top
+                )
+                this.callbacks.onBackgroundRightClick?.(event, position)
             })
             .onBackgroundClick((event: MouseEvent) => {
                 // The node may have moved away between the two clicks of a

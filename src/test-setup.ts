@@ -28,6 +28,8 @@ void mock.module('obsidian', () => ({
     WorkspaceLeaf: class WorkspaceLeaf {},
     Component: class Component {},
     BasesView: class BasesView {},
+    Modal: class Modal {},
+    parseYaml: (): unknown => ({}),
     MarkdownRenderer: { render: async () => {} },
     PluginSettingTab: class PluginSettingTab {},
     Setting: class Setting {},
