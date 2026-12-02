@@ -265,6 +265,21 @@ export function prunePaths(
     return changed ? next : groups
 }
 
+/** Saved node positions without the given notes, and how many were removed. */
+export function withoutPositions<T>(
+    positions: Record<string, T>,
+    ids: Iterable<string>
+): { positions: Record<string, T>; removed: number } {
+    const drop = new Set(ids)
+    const next: Record<string, T> = {}
+    let removed = 0
+    for (const [id, pos] of Object.entries(positions)) {
+        if (drop.has(id)) removed++
+        else next[id] = pos
+    }
+    return { positions: next, removed }
+}
+
 // ── Persistence ─────────────────────────────────────────────
 
 function isString(v: unknown): v is string {

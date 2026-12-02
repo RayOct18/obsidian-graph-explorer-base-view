@@ -12,7 +12,8 @@ import {
     resolveGroupMembers,
     serializeCanvasGroups,
     type CanvasGroup,
-    type GroupableNode
+    type GroupableNode,
+    withoutPositions
 } from './canvas-groups'
 
 function note(id: string, extra: Partial<GroupableNode> = {}): GroupableNode {
@@ -169,6 +170,16 @@ describe('renamePath / prunePaths', () => {
     test('drops missing paths', () => {
         const groups = [group({ rule: { kind: 'manual' }, include: ['a.md', 'gone.md'] })]
         expect(prunePaths(groups, (p) => p !== 'gone.md')[0]!.include).toEqual(['a.md'])
+    })
+})
+
+describe('withoutPositions', () => {
+    test('drops the given notes and counts them', () => {
+        const result = withoutPositions({ 'a.md': { x: 1, y: 1 }, 'b.md': { x: 2, y: 2 } }, [
+            'a.md',
+            'missing.md'
+        ])
+        expect(result).toEqual({ positions: { 'b.md': { x: 2, y: 2 } }, removed: 1 })
     })
 })
 

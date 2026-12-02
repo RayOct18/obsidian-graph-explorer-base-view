@@ -33,7 +33,8 @@ import {
     resolveGroupMembers,
     serializeCanvasGroups,
     type CanvasGroup,
-    type GroupRule
+    type GroupRule,
+    withoutPositions
 } from '../../utils/canvas-groups'
 import { VALUE_PALETTE } from '../../utils/value-colors'
 import { parseGroupStrength } from './graph-explorer-options'
@@ -1260,6 +1261,15 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 callback: () => this.graphCanvas?.zoomToGroup(group.id)
             }
         ]
+        const saved = this.getSavedPositions()
+        const pinnedCount = [...members].filter((id) => id in saved).length
+        if (pinnedCount > 0) {
+            actions.push({
+                label: `Unpin members (${pinnedCount})`,
+                icon: '\u{1F4CC}',
+                callback: () => this.unpinNodes(members)
+            })
+        }
         if (group.center) {
             actions.push({
                 label: 'Release position',
@@ -1308,6 +1318,16 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 }
             }))
         ])
+    }
+
+    /** Drops the saved positions of the given notes so the layout places them again. */
+    private unpinNodes(ids: Iterable<string>): void {
+        const list = [...ids]
+        const { positions, removed } = withoutPositions(this.getSavedPositions(), list)
+        if (removed === 0) return
+        this.graphCanvas?.unpinNodes(list)
+        this.config?.set('nodePositions', JSON.stringify(positions))
+        new Notice(`Unpinned ${removed} note${removed === 1 ? '' : 's'}`)
     }
 
     private handleGroupDragEnd(

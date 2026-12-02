@@ -202,7 +202,7 @@ Draw an outline around related notes. A note can be in several groups, so a subf
 - **Manual groups**: Shift+drag on empty canvas to select notes, then _Group…_ in the batch bar (or right-click → _Group N selected…_).
 - **Right-click a node → Groups**: add it to a group or take it out (a folder or tag group remembers the exception).
 - **Drag a group by its label** to move it. Notes you had pinned stay where you drop them; the rest settle around the new spot.
-- **Right-click a group label**: rename, color, select members, zoom to group, release position, remove group (notes are kept).
+- **Right-click a group label**: rename, color, select members, zoom to group, unpin members (lets pinned notes move again), release position, remove group (notes are kept).
 - The legend lists the groups; click one to zoom to it.
 - View options: _Show groups_, _Group pull (%)_ (how strongly members stay together; 0 = off).
 

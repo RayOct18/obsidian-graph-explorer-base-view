@@ -435,6 +435,18 @@ export class GraphCanvas extends Component {
         this.graph?.zoomToFit(400, 80, (node: GraphNode) => ids.has(node.id))
     }
 
+    /** Lets the given notes move freely again (their saved positions are the caller's to drop). */
+    unpinNodes(ids: Iterable<string>): void {
+        for (const id of ids) {
+            this.savedPositions.delete(id)
+            const node = this.nodeMap.get(id)
+            if (!node) continue
+            node.fx = undefined
+            node.fy = undefined
+        }
+        this.graph?.d3ReheatSimulation()
+    }
+
     /** Replaces the batch selection with the given notes. */
     setBatchSelection(ids: Iterable<string>): void {
         for (const id of this.batchSelectedIds) {
