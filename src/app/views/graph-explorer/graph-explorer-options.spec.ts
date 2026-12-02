@@ -20,6 +20,7 @@ function getOptions(settings?: Parameters<typeof getGraphExplorerViewOptions>[0]
 describe('parseGroupStrength', () => {
     test('maps percent to a multiplier and clamps it', () => {
         expect(parseGroupStrength(100)).toBe(1)
+        expect(parseGroupStrength(30)).toBe(0.3)
         expect(parseGroupStrength(50)).toBe(0.5)
         expect(parseGroupStrength(-10)).toBe(0)
         expect(parseGroupStrength(500)).toBe(2)

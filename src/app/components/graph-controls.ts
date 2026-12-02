@@ -1,6 +1,12 @@
 import { Component, debounce } from 'obsidian'
 import { DEFAULT_SETTINGS } from '../types/plugin-settings.intf'
-import { DISPLAY_SCALE_DEFAULT } from '../types/graph-types'
+import {
+    DISPLAY_SCALE_DEFAULT,
+    LINK_PULL_DEFAULT,
+    LINK_PULL_MAX,
+    LINK_PULL_MIN,
+    LINK_PULL_STEP
+} from '../types/graph-types'
 import {
     CARD_FONT_SIZE_DEFAULT,
     CARD_FONT_SIZE_MAX,
@@ -23,10 +29,12 @@ export interface GraphControlsCallbacks {
     /** Make a group from the batch selection, or add it to a group */
     onBatchGroup: (event: MouseEvent) => void
     onNodeSpacingChange: (spacing: number) => void
+    onLinkPullChange: (pull: number) => void
     onNodeScaleChange: (scale: number) => void
     onTextScaleChange: (scale: number) => void
     /** Text size inside expanded cards, in px */
     onCardFontSizeChange: (size: number) => void
+    onResetSliders: () => void
 }
 
 /**
@@ -41,6 +49,8 @@ export class GraphControls extends Component {
     private searchInput: HTMLInputElement
     private spacingSlider: HTMLInputElement
     private spacingValue: HTMLSpanElement
+    private linkSlider: HTMLInputElement
+    private linkValue: HTMLSpanElement
     private scaleSlider: HTMLInputElement
     private scaleValue: HTMLSpanElement
     private textSlider: HTMLInputElement
@@ -113,6 +123,24 @@ export class GraphControls extends Component {
         })
         this.spacingSlider.value = String(DEFAULT_SETTINGS.nodeSpacing)
 
+        // Link pull slider: how tightly linked notes cluster
+        const linkRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
+        linkRow.createSpan({ text: 'Link', cls: 'ge-controls__slider-label' })
+        this.linkValue = linkRow.createSpan({
+            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+        })
+        this.linkSlider = linkRow.createEl('input', {
+            type: 'range',
+            cls: 'ge-controls__slider',
+            attr: {
+                min: String(LINK_PULL_MIN),
+                max: String(LINK_PULL_MAX),
+                step: String(LINK_PULL_STEP),
+                title: 'Link pull: how tightly linked notes cluster'
+            }
+        })
+        this.linkSlider.value = String(LINK_PULL_DEFAULT)
+
         // Scale slider
         const scaleRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
         scaleRow.createSpan({ text: 'Size', cls: 'ge-controls__slider-label' })
@@ -156,6 +184,15 @@ export class GraphControls extends Component {
             }
         })
         this.cardFontSlider.value = String(CARD_FONT_SIZE_DEFAULT)
+
+        const resetBtn = slidersSection.createEl('button', {
+            text: 'Reset',
+            cls: 'ge-controls__slider-reset',
+            attr: { title: 'Reset spacing, link, size, text and card sliders to their defaults' }
+        })
+        this.registerDomEvent(resetBtn, 'click', () => {
+            this.callbacks.onResetSliders()
+        })
 
         // Explored filter
         const filterSection = this.bodyEl.createDiv({ cls: 'ge-controls__filter' })
@@ -239,6 +276,19 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.spacingSlider, 'change', () => {
             window.setTimeout(() => {
                 this.spacingValue.addClass('ge-controls__slider-value--hidden')
+            }, 800)
+        })
+
+        // Link pull slider — show value while dragging
+        this.registerDomEvent(this.linkSlider, 'input', () => {
+            const val = parseInt(this.linkSlider.value, 10)
+            this.linkValue.textContent = `${val}%`
+            this.linkValue.removeClass('ge-controls__slider-value--hidden')
+            this.callbacks.onLinkPullChange(val)
+        })
+        this.registerDomEvent(this.linkSlider, 'change', () => {
+            window.setTimeout(() => {
+                this.linkValue.addClass('ge-controls__slider-value--hidden')
             }, 800)
         })
 
@@ -392,6 +442,10 @@ export class GraphControls extends Component {
 
     setSpacingValue(value: number): void {
         this.spacingSlider.value = String(value)
+    }
+
+    setLinkPullValue(value: number): void {
+        this.linkSlider.value = String(value)
     }
 
     setScaleValue(value: number): void {

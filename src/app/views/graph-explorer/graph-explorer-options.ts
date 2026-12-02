@@ -3,8 +3,8 @@ import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../typ
 import type { PluginSettings } from '../../types/plugin-settings.intf'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
 
-/** Group pull in percent; 100 is the default strength */
-export const GROUP_STRENGTH_DEFAULT = 100
+/** Group pull in percent; 30 keeps links, not groups, the main shape of the layout */
+export const GROUP_STRENGTH_DEFAULT = 30
 
 /** Saved group pull as a force multiplier (0–2); anything invalid gives the default. */
 export function parseGroupStrength(raw: unknown): number {

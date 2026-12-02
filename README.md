@@ -10,7 +10,7 @@
 > - **Two notes in the side panel** — open a second note below the first to compare and edit both; while the cursor is in the lower note, clicking a node switches the lower note.
 > - **Remembered view state** — camera, selected node, side panel, left panel and slider values are saved per view.
 > - **Legend lists property values** — when coloring by a property such as `status`, the legend shows each value with its color and note count, and colors stay fixed when notes are added or removed.
-> - **Readability** — stronger links, hovering shows only the hovered node's label, and defaults tuned for task graphs (spacing 200, node and text size 60%).
+> - **Readability** — stronger links, hovering shows only the hovered node's label, and defaults tuned so linked notes cluster (long-range repulsion, short strong links, no overlapping dots, node and text size 100%).
 >
 > **Install (manual):** build with `bun run build` and copy `dist/main.js`, `dist/styles.css` and `manifest.json` into `<Vault>/.obsidian/plugins/graph-explorer-base-view-fork/`. The plugin id differs from the original, so both can be installed side by side.
 >

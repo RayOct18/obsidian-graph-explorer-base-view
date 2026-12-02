@@ -9,7 +9,12 @@ import type {
     WikiRole,
     MaturityLevel
 } from '../types/graph-types'
-import { clampNodeSpacing, DISPLAY_SCALE_DEFAULT } from '../types/graph-types'
+import {
+    clampNodeSpacing,
+    DISPLAY_SCALE_DEFAULT,
+    LINK_PULL_DEFAULT,
+    linkPullMultiplier
+} from '../types/graph-types'
 import { assignValueColors, hexToRgba, type ValueColorEntry } from '../utils/value-colors'
 import { carryOverPositions } from '../utils/layout-carry-over'
 import { refreshInPlace } from '../utils/graph-refresh'
@@ -17,6 +22,8 @@ import type { CameraState } from '../utils/view-state'
 import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
 import { createGroupForce, type ForceGroup } from '../services/group-force'
+import { createGravityForce } from '../services/gravity-force'
+import { createCollideForce } from '../services/collide-force'
 import type { CanvasGroup } from '../utils/canvas-groups'
 import {
     convexHull,
@@ -84,6 +91,23 @@ const GROUP_PADDING = 28
 const GROUP_LABEL_PX = 13
 /** How close to a group outline (screen px) the pointer grabs the group */
 const OUTLINE_GRAB_PX = 8
+/** Smallest dot radius on screen, so the structure stays visible when zoomed out */
+const MIN_DOT_PX = 3
+/** Pull toward the origin that keeps separate clusters from drifting apart */
+const GRAVITY = 0.02
+/** Link width on screen; links of the hovered / selected node are wider */
+const LINK_PX = 1
+const LINK_HIGHLIGHT_PX = 2.2
+
+/** A link end before (id) or after (node object) force-graph resolves it */
+function endpointId(end: unknown): string {
+    if (typeof end === 'string') return end
+    if (typeof end === 'object' && end !== null) {
+        const id = (end as { id?: unknown }).id
+        return typeof id === 'string' ? id : ''
+    }
+    return ''
+}
 
 /**
  * Minimal d3-force shapes for the three forces we configure. force-graph's
@@ -93,11 +117,12 @@ const OUTLINE_GRAB_PX = 8
  * type system honest without pulling in `@types/d3-force`.
  */
 interface ChargeForce {
-    strength(value: number): ChargeForce
+    strength(value: (node: GraphNode) => number): ChargeForce
     distanceMax(value: number): ChargeForce
 }
 interface LinkForce {
-    distance(value: number): LinkForce
+    distance(value: (link: GraphLink) => number): LinkForce
+    strength(value: (link: GraphLink) => number): LinkForce
 }
 interface CenterForce {
     strength(value: number): CenterForce
@@ -146,6 +171,7 @@ export class GraphCanvas extends Component {
     private colorByProperty = 'explored'
     private sizeByProperty = 'connections'
     private nodeSpacing = DEFAULT_SETTINGS.nodeSpacing
+    private linkPull = LINK_PULL_DEFAULT
     private nodeScale = DISPLAY_SCALE_DEFAULT
     private textScale = DISPLAY_SCALE_DEFAULT
     private nodeDisplay: NodeDisplay = 'dot'
@@ -360,8 +386,20 @@ export class GraphCanvas extends Component {
         this.graph?.d3ReheatSimulation()
     }
 
+    /** Link pull in percent (100 = tuned default) */
+    setLinkPull(pull: number): void {
+        if (pull === this.linkPull) return
+        this.linkPull = pull
+        this.applyForceConfig()
+        this.graph?.d3ReheatSimulation()
+    }
+
     setNodeScale(scale: number): void {
-        this.nodeScale = Math.max(20, Math.min(300, scale))
+        const next = Math.max(20, Math.min(300, scale))
+        if (next === this.nodeScale) return
+        this.nodeScale = next
+        // Link lengths include the dot sizes
+        this.applyForceConfig()
     }
 
     setTextScale(scale: number): void {
@@ -375,15 +413,43 @@ export class GraphCanvas extends Component {
     setNodeDisplay(display: NodeDisplay): void {
         if (display === this.nodeDisplay) return
         this.nodeDisplay = display
+        this.applyForceConfig()
         this.graph?.d3ReheatSimulation()
+    }
+
+    /** Dot radius the collide force keeps clear; 0 for title boxes and cards, which cardAvoid spaces */
+    private dotRadius(id: string): number {
+        if (this.nodeDisplay === 'title' || this.cardSizes[id]) return 0
+        const node = this.nodeMap.get(id)
+        return node ? this.getNodeSize(node) : 0
     }
 
     private applyForceConfig(): void {
         if (!this.graph) return
+        // Long-range repulsion with short, strong links: simulation runs on Ray's
+        // vault found this separates linked clusters best (a shorter range or a
+        // weaker charge lets unrelated notes mix in)
         const charge = this.graph.d3Force('charge') as ChargeForce | undefined
-        charge?.strength(-this.nodeSpacing).distanceMax(this.nodeSpacing * 3)
+        charge
+            ?.strength((n: GraphNode) =>
+                // Unlinked notes push less, so they don't spread into a wide ring
+                this.adjacencyMap.get(n.id)?.size ? -this.nodeSpacing : -this.nodeSpacing * 0.3
+            )
+            .distanceMax(this.nodeSpacing * 8)
         const link = this.graph.d3Force('link') as LinkForce | undefined
-        link?.distance(Math.round(this.nodeSpacing * 0.5))
+        const pull = linkPullMultiplier(this.linkPull)
+        const gap = this.nodeSpacing * 0.15
+        // Measured edge to edge: a link shorter than the two dots makes collide and
+        // link fight, which pushed a big hub's cluster far off the graph
+        const reach = (id: string): number => this.dotRadius(id) || gap / 2
+        link?.distance(
+            (l: GraphLink) => gap + reach(endpointId(l.source)) + reach(endpointId(l.target))
+        ).strength((l: GraphLink) => {
+            // d3's default strength (1 / smaller degree), scaled by the link pull
+            const s = this.adjacencyMap.get(endpointId(l.source))?.size ?? 1
+            const t = this.adjacencyMap.get(endpointId(l.target))?.size ?? 1
+            return Math.min(1, pull / Math.max(1, Math.min(s, t)))
+        })
         const center = this.graph.d3Force('center') as CenterForce | undefined
         center?.strength(0.03)
         if (!this.graph.d3Force('cardAvoid')) {
@@ -393,6 +459,20 @@ export class GraphCanvas extends Component {
             this.graph.d3Force(
                 'cardAvoid',
                 avoid as unknown as Parameters<typeof this.graph.d3Force>[1]
+            )
+        }
+        if (!this.graph.d3Force('collide')) {
+            // Title boxes and cards are kept apart by cardAvoid instead
+            const collide = createCollideForce((id) => this.dotRadius(id))
+            this.graph.d3Force(
+                'collide',
+                collide as unknown as Parameters<typeof this.graph.d3Force>[1]
+            )
+        }
+        if (!this.graph.d3Force('gravity')) {
+            this.graph.d3Force(
+                'gravity',
+                createGravityForce(GRAVITY) as unknown as Parameters<typeof this.graph.d3Force>[1]
             )
         }
         if (!this.graph.d3Force('groups')) {
@@ -1159,7 +1239,7 @@ export class GraphCanvas extends Component {
 
         const x = node.x ?? 0
         const y = node.y ?? 0
-        const size = this.getNodeSize(node)
+        const size = Math.max(this.getNodeSize(node), MIN_DOT_PX / globalScale)
         const color = this.getNodeColor(node)
         const shape = this.getNodeShape(node)
 
@@ -1353,7 +1433,7 @@ export class GraphCanvas extends Component {
             ctx.fillRect(x - w / 2, y - h / 2, w, h)
             return
         }
-        const size = this.getNodeSize(node)
+        const size = Math.max(this.getNodeSize(node), MIN_DOT_PX / this.getZoom())
         const hitRadius = Math.max(6, size + 2)
         ctx.beginPath()
         ctx.arc(x, y, hitRadius, 0, 2 * Math.PI)
@@ -1495,7 +1575,7 @@ export class GraphCanvas extends Component {
 
     // ── Link rendering ────────────────────────────────────────
 
-    private paintLink(link: GraphLink, ctx: CanvasRenderingContext2D, _globalScale: number): void {
+    private paintLink(link: GraphLink, ctx: CanvasRenderingContext2D, globalScale: number): void {
         const rawSource = link.source as unknown as GraphNode | string
         const rawTarget = link.target as unknown as GraphNode | string
         const sourceNode = typeof rawSource === 'object' ? rawSource : null
@@ -1524,19 +1604,19 @@ export class GraphCanvas extends Component {
         ctx.lineTo(tx, ty)
 
         if (link.toFrontier) {
-            const dashLen = 4 / (this.graph?.zoom() ?? 1)
+            const dashLen = 4 / globalScale
             ctx.setLineDash([dashLen, dashLen])
             ctx.strokeStyle = this.isDark ? 'rgba(239, 68, 68, 0.45)' : 'rgba(220, 38, 38, 0.4)'
-            ctx.lineWidth = isHighlightedEdge ? 2 : 1
+            ctx.lineWidth = (isHighlightedEdge ? LINK_HIGHLIGHT_PX : LINK_PX) / globalScale
         } else if (isHighlightedEdge) {
             ctx.setLineDash([])
             ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(0, 0, 0, 0.7)'
-            ctx.lineWidth = 2.5
+            ctx.lineWidth = LINK_HIGHLIGHT_PX / globalScale
         } else {
             ctx.setLineDash([])
             const isExternal = sourceNode?.external || targetNode?.external
             ctx.strokeStyle = this.getLinkColorByRole(link.sourceRole)
-            ctx.lineWidth = isExternal ? 0.8 : 1.2
+            ctx.lineWidth = (isExternal ? LINK_PX * 0.7 : LINK_PX) / globalScale
         }
 
         ctx.stroke()

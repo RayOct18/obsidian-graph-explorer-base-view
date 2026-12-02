@@ -743,6 +743,11 @@ body.ge-card-dragging * {
     accent-color: var(--interactive-accent);
 }
 
+.ge-controls__slider-reset {
+    @apply self-end text-xs px-2 py-0.5 cursor-pointer;
+    height: auto;
+}
+
 .ge-controls__filter {
     @apply flex flex-col gap-1;
 }

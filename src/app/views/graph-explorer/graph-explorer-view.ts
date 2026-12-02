@@ -60,6 +60,7 @@ import {
 import { setNoteExplored, setNoteMaturity } from '../../utils/frontmatter-utils'
 import { appendLine, availableNotePath, newNoteFolderFromBase } from '../../utils/new-note'
 import { parseNodeDisplay } from '../../utils/title-box'
+import { resetDisplaySliders } from '../../utils/display-sliders'
 import type {
     EdgeSource,
     ExploredFilter,
@@ -71,7 +72,12 @@ import type {
     MaturityLevel,
     ViewPreset
 } from '../../types/graph-types'
-import { VIEW_PRESETS, clampDisplayScale, clampNodeSpacing } from '../../types/graph-types'
+import {
+    VIEW_PRESETS,
+    clampDisplayScale,
+    clampLinkPull,
+    clampNodeSpacing
+} from '../../types/graph-types'
 import { log } from '../../../utils/log'
 
 /** Names for the palette colors, in `VALUE_PALETTE` order */
@@ -284,6 +290,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 // Persist per view so the in-graph slider and the Bases option stay in sync
                 this.config?.set('nodeSpacing', clampNodeSpacing(spacing))
             },
+            onLinkPullChange: (pull) => {
+                this.graphCanvas?.setLinkPull(pull)
+                this.config?.set('linkPull', clampLinkPull(pull))
+            },
             onNodeScaleChange: (scale) => {
                 this.graphCanvas?.setNodeScale(scale)
                 // Persist per view, like node spacing, so reopening keeps it
@@ -296,6 +306,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onCardFontSizeChange: (size) => {
                 this.cardLayer?.setFontSize(size)
                 this.config?.set('cardFontSize', clampCardFontSize(size))
+            },
+            onResetSliders: () => {
+                if (this.config) resetDisplaySliders(this.config)
+                this.syncConfigToCanvas()
             }
         })
         this.addChild(this.controls)
@@ -514,6 +528,9 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const spacing = this.getNodeSpacing()
         this.graphCanvas?.setNodeSpacing(spacing)
         this.controls?.setSpacingValue(spacing)
+        const linkPull = clampLinkPull(this.config?.get('linkPull'))
+        this.graphCanvas?.setLinkPull(linkPull)
+        this.controls?.setLinkPullValue(linkPull)
         const nodeScale = clampDisplayScale(this.config?.get('nodeScale'))
         const textScale = clampDisplayScale(this.config?.get('textScale'))
         this.graphCanvas?.setNodeScale(nodeScale)

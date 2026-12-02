@@ -50,9 +50,9 @@ The controls panel (top-left) provides:
 - **Progress bar** — exploration coverage percentage
 - **Confidence distribution** — colored dots showing the breakdown of confidence levels
 - **Maturity distribution** — colored dots showing the breakdown of maturity levels and graduated count
-- **Sliders** — adjust node spacing (200–5000, saved per view), node size (20–300%), and text size (20–300%)
+- **Sliders** — node spacing (200–5000), link pull (0–300%, how tightly linked notes cluster), node size and text size (20–300%, default 100%) and card text size, all saved per view; **Reset** puts them back to their defaults
 - **Filter buttons** — show All, Explored only, or New (unexplored) only
-- **Batch actions** — appears when nodes are batch-selected; toggle explored status or set maturity on all
+- **Batch actions** — appears when nodes are batch-selected; toggle explored status, set maturity, or group them
 
 Click the panel header to collapse/expand it.
 
@@ -205,7 +205,7 @@ Draw an outline around related notes. A note can be in several groups, so a subf
 - **Drag a group by its label or outline** to move it. Notes you had pinned stay where you drop them; the rest settle around the new spot.
 - **Right-click a group label**: rename, color, select members, zoom to group, unpin members (lets pinned notes move again), release position, remove group (notes are kept).
 - The legend lists the groups; click one to zoom to it.
-- View options: _Show groups_, _Group pull (%)_ (how strongly members stay together; 0 = off).
+- View options: _Show groups_, _Group pull (%)_ (how strongly members stay together; default 30, 0 = off).
 
 ## Batch operations
 

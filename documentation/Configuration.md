@@ -42,8 +42,9 @@ Each view inherits plugin settings as initial defaults, then operates independen
 | Control        | Range    | Default | Description                                                           |
 | -------------- | -------- | ------- | --------------------------------------------------------------------- |
 | Spacing slider | 200–5000 | 200     | Node repulsion distance; persisted to the view's `nodeSpacing` option |
-| Size slider    | 20–300%  | 60%     | Node scale multiplier                                                 |
-| Text slider    | 20–300%  | 60%     | Label scale multiplier                                                |
+| Link slider    | 0–300%   | 100%    | Link pull (how tightly linked notes cluster); `linkPull`              |
+| Size slider    | 20–300%  | 100%    | Node scale multiplier                                                 |
+| Text slider    | 20–300%  | 100%    | Label scale multiplier                                                |
 
 ## Persisted View State
 

@@ -31,8 +31,28 @@ export function clampNodeSpacing(spacing: number): number {
 /** Node size and text size sliders, in percent */
 export const DISPLAY_SCALE_MIN = 20
 export const DISPLAY_SCALE_MAX = 300
-/** Node and label size when a view has none saved (60% keeps labels from crowding) */
-export const DISPLAY_SCALE_DEFAULT = 60
+/** Node and label size when a view has none saved */
+export const DISPLAY_SCALE_DEFAULT = 100
+
+/** Link pull slider, in percent of the tuned default (see `linkPullMultiplier`) */
+export const LINK_PULL_MIN = 0
+export const LINK_PULL_MAX = 300
+export const LINK_PULL_STEP = 10
+export const LINK_PULL_DEFAULT = 100
+
+/** Clamps a saved link pull; anything that is not a finite number falls back to the default. */
+export function clampLinkPull(pull: unknown): number {
+    if (typeof pull !== 'number' || !Number.isFinite(pull)) return LINK_PULL_DEFAULT
+    return Math.max(LINK_PULL_MIN, Math.min(LINK_PULL_MAX, pull))
+}
+
+/**
+ * Link strength multiplier for a link pull percentage. 100% doubles d3's own
+ * link strength, which simulation runs on Ray's vault found clusters best at.
+ */
+export function linkPullMultiplier(pull: number): number {
+    return (clampLinkPull(pull) / 100) * 2
+}
 
 /** Clamps a saved scale; anything that is not a finite number falls back to the default. */
 export function clampDisplayScale(scale: unknown): number {

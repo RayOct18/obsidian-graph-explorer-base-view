@@ -40,7 +40,7 @@ When a new business rule is mentioned:
 - Last viewing state is saved per view in the Base config: `camera` (JSON `{k, x, y}`, written 1 s after the last zoom/pan end, only when changed, flushed on unload) and `selectedNode` (path, null when cleared). Saved state (camera, selection, left panel) is read on the first render that has data, not in `onload` (config may not be available yet). On open the camera replaces zoom-to-fit; the selected note is re-selected (neighbors revealed) and its side panel reopened if it still exists in the graph
 - Node layout is not saved (only dragged, pinned nodes keep positions), so a restored camera can frame a re-laid-out graph
 - One button beside the left panel hides/shows the whole panel (controls + minimap); state persisted per view as `leftPanelHidden`
-- Node spacing, node size (`nodeScale`) and text size (`textScale`) sliders are persisted per view in the Base config and restored on open; missing or invalid scale values fall back to 60%, out-of-range ones are clamped to 20–300%
+- Node spacing, node size (`nodeScale`) and text size (`textScale`) sliders are persisted per view in the Base config and restored on open; missing or invalid scale values fall back to 100%, out-of-range ones are clamped to 20–300%. Link pull (`linkPull`, 0–300 %, default 100) is persisted the same way. Reset clears all five slider keys
 
 - Node rings must not overlap — each ring type has a distinct radius slot (explored innermost, then confidence, hover glow, selected, focused, batch outermost)
 - Highlight transitions use smooth fade-in/fade-out (exponential convergence) rather than instant opacity changes
@@ -91,6 +91,15 @@ When a new business rule is mentioned:
 
 - Side panel header has 📋 Copy path (vault-relative path to the clipboard, with a notice) and 🗑 Delete next to Edit/Preview (real files only, not frontier). Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
+## Layout Forces
+
+- Tuned by simulating Ray's 所有筆記 graph (2049 notes, 1893 links), measuring linked ÷ unlinked distance, nearest-neighbour-is-linked rate and overlaps. Weakening the charge made it worse; range, link length, link strength and collision are what help
+- Charge `-spacing` (unlinked notes `-spacing × 0.3`, so they gather in a ring close around the graph instead of a wide one), `distanceMax` `spacing × 8`; link distance edge to edge: `spacing × 0.15` plus both dot radii (title boxes / cards count `spacing × 0.075` each). A link shorter than its two dots made collision and link fight and flung a big hub's cluster (Readwise Highlights 彙整, 178 leaves) far off the graph; link strength = min(1, d3 default (1 / smaller degree) × linkPull multiplier), multiplier 2 at 100 %
+- Gravity (`services/gravity-force.ts`): every unpinned node pulled toward the origin at 0.02 × alpha, so clusters with few links between them don't drift apart (force-graph's `center` force only shifts the whole graph)
+- Collision (`services/collide-force.ts`): dots kept apart by radius + 8; off in title mode and for cards (cardAvoid handles those). Pinned nodes do not move
+- Links drawn 1 px on screen (2.2 px for the hovered / selected node's links); dots never smaller than 3 px radius on screen (hit area too)
+- Default 所有筆記 results: linked ÷ unlinked distance 0.183 → 0.079, nearest neighbour linked 4 % → 15.5 %
+
 ## Layout Stability
 
 - A rebuild with the same notes and links (same topology key) must not call `graphData()` (force-graph restarts the layout on every call); properties are copied onto the existing objects (`refreshInPlace`). Only topology changes, spacing changes, drags, cards, groups reheat
@@ -107,7 +116,7 @@ When a new business rule is mentioned:
 - Shift+drag on empty canvas = marquee batch selection (replaces it). Shift+drag on a node is still neighbor drag
 - Rename / delete of notes and folders updates `include` / `exclude` and folder rules
 - Creating a rule-based group that already exists is refused (Notice). By property creates one group per value present, skipping values that have one
-- `showGroups` off hides outlines and turns the forces off; `groupStrength` 0–200 % (100 default)
+- `showGroups` off hides outlines and turns the forces off; `groupStrength` 0–200 % (30 default, so links shape the layout more than groups)
 
 ## Context Menu
 
