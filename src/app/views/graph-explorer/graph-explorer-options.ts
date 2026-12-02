@@ -3,6 +3,15 @@ import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../typ
 import type { PluginSettings } from '../../types/plugin-settings.intf'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
 
+/** Group pull in percent; 100 is the default strength */
+export const GROUP_STRENGTH_DEFAULT = 100
+
+/** Saved group pull as a force multiplier (0–2); anything invalid gives the default. */
+export function parseGroupStrength(raw: unknown): number {
+    const pct = typeof raw === 'number' && Number.isFinite(raw) ? raw : GROUP_STRENGTH_DEFAULT
+    return Math.max(0, Math.min(200, pct)) / 100
+}
+
 export function getGraphExplorerViewOptions(settings?: PluginSettings): BasesAllOptions[] {
     const s = settings ?? DEFAULT_SETTINGS
     return [
@@ -106,6 +115,21 @@ export function getGraphExplorerViewOptions(settings?: PluginSettings): BasesAll
             min: NODE_SPACING_MIN,
             max: NODE_SPACING_MAX,
             step: NODE_SPACING_STEP
+        },
+        {
+            type: 'toggle',
+            key: 'showGroups',
+            displayName: 'Show groups',
+            default: true
+        },
+        {
+            type: 'slider',
+            key: 'groupStrength',
+            displayName: 'Group pull (%)',
+            default: GROUP_STRENGTH_DEFAULT,
+            min: 0,
+            max: 200,
+            step: 10
         },
         {
             type: 'dropdown',

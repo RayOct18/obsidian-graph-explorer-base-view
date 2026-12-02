@@ -25,6 +25,7 @@ nav_order: 2
 | Right-click background | **New note** at that spot                                                                                       |
 | Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                           |
 | Shift+drag node        | Move the node and all its direct neighbors as a group                                                           |
+| Shift+drag background  | Select the notes inside the rectangle (batch selection)                                                         |
 | Scroll wheel           | Zoom in/out                                                                                                     |
 | Click background       | Deselect node, close side panel                                                                                 |
 | Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                      |
@@ -192,6 +193,18 @@ The view option **Draw edges from** picks which links become edges:
 - **Body links only** — links and embeds in the note body.
 
 Frontier nodes follow the same choice. External nodes appear only if a kept edge reaches them.
+
+## Groups
+
+Draw an outline around related notes. A note can be in several groups, so a subfolder group sits inside its parent folder's group.
+
+- **Right-click empty canvas → New group**: _From folder…_, _From tag…_ (nested tags included), or _By property value…_ (one group per value, e.g. one per `status`).
+- **Manual groups**: Shift+drag on empty canvas to select notes, then _Group…_ in the batch bar (or right-click → _Group N selected…_).
+- **Right-click a node → Groups**: add it to a group or take it out (a folder or tag group remembers the exception).
+- **Drag a group by its label** to move it. Notes you had pinned stay where you drop them; the rest settle around the new spot.
+- **Right-click a group label**: rename, color, select members, zoom to group, release position, remove group (notes are kept).
+- The legend lists the groups; click one to zoom to it.
+- View options: _Show groups_, _Group pull (%)_ (how strongly members stay together; 0 = off).
 
 ## Batch operations
 

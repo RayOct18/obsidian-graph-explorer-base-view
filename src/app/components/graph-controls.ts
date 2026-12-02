@@ -20,6 +20,8 @@ export interface GraphControlsCallbacks {
     onExploredFilterChange: (filter: ExploredFilter) => void
     onBatchToggleExplored: () => void
     onBatchSetMaturity: (maturity: MaturityLevel) => void
+    /** Make a group from the batch selection, or add it to a group */
+    onBatchGroup: (event: MouseEvent) => void
     onNodeSpacingChange: (spacing: number) => void
     onNodeScaleChange: (scale: number) => void
     onTextScaleChange: (scale: number) => void
@@ -188,6 +190,15 @@ export class GraphControls extends Component {
         })
         this.registerDomEvent(batchToggleBtn, 'click', () => {
             this.callbacks.onBatchToggleExplored()
+        })
+
+        const batchGroupBtn = this.batchActionsEl.createEl('button', {
+            text: 'Group\u2026',
+            cls: 'ge-controls__batch-btn',
+            attr: { title: 'Make a group of the selected nodes, or add them to a group' }
+        })
+        this.registerDomEvent(batchGroupBtn, 'click', (e) => {
+            this.callbacks.onBatchGroup(e)
         })
 
         const batchMaturitySelect = this.batchActionsEl.createEl('select', {

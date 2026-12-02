@@ -91,6 +91,19 @@ When a new business rule is mentioned:
 
 - Side panel header has 📋 Copy path (vault-relative path to the clipboard, with a notice) and 🗑 Delete next to Edit/Preview (real files only, not frontier). Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
+## Groups
+
+- Saved per view as JSON under `canvasGroups`: `{ id, name, rule, include, exclude, color, center? }`. Earlier format `{name, folder}` / `{name, members}` is still read (→ folder / manual rule)
+- Rule kinds: `folder` (subfolders included), `tag` (nested tags included; body and frontmatter `tags`/`tag`), `property` (one value; list properties match any item), `manual` (members = `include`). `include` adds notes, `exclude` removes rule matches. Frontier nodes are never members
+- A note can be in several groups (nested folders, overlapping tags). No exclusive assignment
+- Outline: convex hull of the members' shapes (dot circle / title box / expanded card) plus padding, rounded corners; bigger groups drawn first so nested ones sit on top. Label pill at the hull's top: `name · count`, text size fixed on screen × Text scale
+- Forces (velocity, scaled by alpha × Group pull option; pinned nodes never move): members pulled to `center` if set, else to their centroid; non-members pushed out of the group circle; groups sharing no member push apart. No teleporting
+- Only the label pill is a handle: drag moves all members; on release members pinned before keep their new place (saved to `nodePositions`), the rest go back to the simulation, and `center` becomes the new spot. "Release position" clears `center`
+- Shift+drag on empty canvas = marquee batch selection (replaces it). Shift+drag on a node is still neighbor drag
+- Rename / delete of notes and folders updates `include` / `exclude` and folder rules
+- Creating a rule-based group that already exists is refused (Notice). By property creates one group per value present, skipping values that have one
+- `showGroups` off hides outlines and turns the forces off; `groupStrength` 0–200 % (100 default)
+
 ## Context Menu
 
 - Node menu kept short (Ray): no Open in new tab, no batch selection entry (Shift+Enter remains); the 4 maturity levels sit in a Set maturity › submenu that opens on hover, to the left when there is no room on the right

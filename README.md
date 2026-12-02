@@ -73,6 +73,11 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 - Right-click empty canvas to create a new note at that spot; click + under the selected note to add a linked note.
 - Show nodes as title boxes instead of dots (view option).
 
+### Groups
+
+- Outline notes by folder, tag, property value, or by hand; nested and overlapping groups are fine.
+- Drag a group by its label; the legend lists groups and zooms to them.
+
 ## How it works
 
 1. Create a Base that filters the notes you want to explore.

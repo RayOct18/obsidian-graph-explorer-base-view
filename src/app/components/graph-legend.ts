@@ -7,6 +7,8 @@ export interface LegendEntry {
     style?: 'swatch' | 'ring' | 'dot'
     /** Shown after the label, e.g. a note count */
     detail?: string
+    /** Makes the row clickable */
+    onClick?: () => void
 }
 
 export interface LegendSection {
@@ -66,6 +68,11 @@ export class GraphLegend extends Component {
                 row.createSpan({ text: entry.label, cls: 'ge-legend__label' })
                 if (entry.detail) {
                     row.createSpan({ text: entry.detail, cls: 'ge-legend__detail' })
+                }
+                const onClick = entry.onClick
+                if (onClick) {
+                    row.addClass('ge-legend__entry--clickable')
+                    this.registerDomEvent(row, 'click', () => onClick())
                 }
             }
         }

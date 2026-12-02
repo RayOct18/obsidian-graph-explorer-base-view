@@ -15,6 +15,16 @@ import { carryOverPositions } from '../utils/layout-carry-over'
 import type { CameraState } from '../utils/view-state'
 import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
+import { createGroupForce, type ForceGroup } from '../services/group-force'
+import type { CanvasGroup } from '../utils/canvas-groups'
+import {
+    convexHull,
+    labelAnchor,
+    shapePoints,
+    traceRoundedHull,
+    type MemberShape,
+    type Pt
+} from '../utils/group-hull'
 import {
     layoutTitleBox,
     titleBoxMetrics,
@@ -37,7 +47,37 @@ export interface GraphCanvasCallbacks {
     onCameraChange?: (camera: CameraState) => void
     /** After every rendered frame (used to keep card overlays on their nodes) */
     onFrame?: () => void
+    /**
+     * A group was dragged by its label: `center` is where its members are now
+     * pulled to, `pinned` the new positions of members that were pinned before
+     */
+    onGroupDragEnd?: (
+        groupId: string,
+        center: { x: number; y: number },
+        pinned: Record<string, { x: number; y: number }>
+    ) => void
 }
+
+/** Group outline and label as last drawn, for hit testing (graph units) */
+interface DrawnGroup {
+    group: CanvasGroup
+    label: { left: number; top: number; right: number; bottom: number }
+}
+
+interface GroupDrag {
+    groupId: string
+    start: Pt
+    /** Member positions when the drag started, and whether each was pinned */
+    members: Map<string, { x: number; y: number; pinned: boolean }>
+    /** Where the members were pulled to when the drag started */
+    origin: Pt
+    moved: boolean
+}
+
+/** Room between a member's shape and the group outline, in graph units */
+const GROUP_PADDING = 28
+/** Group label text size in screen px at 100% text scale */
+const GROUP_LABEL_PX = 13
 
 /**
  * Minimal d3-force shapes for the three forces we configure. force-graph's
@@ -113,6 +153,16 @@ export class GraphCanvas extends Component {
     /** Expanded cards, sized in graph units; other nodes are kept out of them */
     private cardSizes: ExpandedCards = {}
     private propertyColorMap: Map<string, string> = new Map()
+    private groups: CanvasGroup[] = []
+    private groupMembers: Map<string, Set<string>> = new Map()
+    private showGroups = true
+    private groupStrength = 1
+    private drawnGroups: DrawnGroup[] = []
+    private groupDrag: GroupDrag | null = null
+    /** Shift+drag rectangle on empty canvas (graph units) */
+    private marquee: { start: Pt; end: Pt } | null = null
+    /** The last pointer gesture was a group drag or marquee; its click must not deselect */
+    private swallowClick = false
     /** Colors per value of the "color by" property, with counts (for the legend) */
     private valueColorEntries: ValueColorEntry[] = []
     private sizeMin = 0
@@ -126,6 +176,7 @@ export class GraphCanvas extends Component {
 
     override onload(): void {
         this.initGraph()
+        this.setupGroupGestures()
         this.setupResizeObserver()
         this.registerDomEvent(activeDocument, 'keydown', (e) => {
             if (e.key === 'Shift') this.shiftHeld = true
@@ -194,6 +245,9 @@ export class GraphCanvas extends Component {
             .onNodeClick((node: GraphNode, event: MouseEvent) => this.handleNodeClick(node, event))
             .onNodeHover((node: GraphNode | null) => this.handleNodeHover(node))
             .onZoomEnd(() => this.emitCameraChange())
+            .onRenderFramePre((ctx: CanvasRenderingContext2D, globalScale: number) =>
+                this.paintGroups(ctx, globalScale)
+            )
             .onRenderFramePost(() => this.callbacks.onFrame?.())
             .onNodeRightClick((node: GraphNode, event: MouseEvent) => {
                 event.preventDefault()
@@ -322,6 +376,332 @@ export class GraphCanvas extends Component {
                 avoid as unknown as Parameters<typeof this.graph.d3Force>[1]
             )
         }
+        if (!this.graph.d3Force('groups')) {
+            const groupForce = createGroupForce(
+                () => this.getForceGroups(),
+                () => (this.showGroups ? this.groupStrength : 0)
+            )
+            this.graph.d3Force(
+                'groups',
+                groupForce as unknown as Parameters<typeof this.graph.d3Force>[1]
+            )
+        }
+    }
+
+    // ── Groups ────────────────────────────────────────────────
+
+    /** Sets the groups and their resolved members (group id → note ids). */
+    setGroups(groups: CanvasGroup[], members: Map<string, Set<string>>): void {
+        const before = this.groupsKey()
+        this.groups = groups
+        this.groupMembers = members
+        if (before !== this.groupsKey()) this.graph?.d3ReheatSimulation()
+    }
+
+    setShowGroups(show: boolean): void {
+        if (show === this.showGroups) return
+        this.showGroups = show
+        this.graph?.d3ReheatSimulation()
+    }
+
+    /** 0 turns the group forces off; 1 is the default pull */
+    setGroupStrength(strength: number): void {
+        if (strength === this.groupStrength) return
+        this.groupStrength = strength
+        this.graph?.d3ReheatSimulation()
+    }
+
+    /** Group whose label is at a graph point (topmost first). */
+    groupAt(point: Pt): CanvasGroup | null {
+        if (!this.showGroups) return null
+        for (let i = this.drawnGroups.length - 1; i >= 0; i--) {
+            const { group, label } = this.drawnGroups[i]!
+            if (
+                point.x >= label.left &&
+                point.x <= label.right &&
+                point.y >= label.top &&
+                point.y <= label.bottom
+            ) {
+                return group
+            }
+        }
+        return null
+    }
+
+    /** Zooms so the group's members fill the view. */
+    zoomToGroup(groupId: string): void {
+        const ids = this.groupMembers.get(groupId)
+        if (!ids || ids.size === 0) return
+        this.graph?.zoomToFit(400, 80, (node: GraphNode) => ids.has(node.id))
+    }
+
+    /** Replaces the batch selection with the given notes. */
+    setBatchSelection(ids: Iterable<string>): void {
+        for (const id of this.batchSelectedIds) {
+            const node = this.nodeMap.get(id)
+            if (node) node.batchSelected = false
+        }
+        this.batchSelectedIds = new Set([...ids].filter((id) => this.nodeMap.has(id)))
+        for (const id of this.batchSelectedIds) {
+            const node = this.nodeMap.get(id)
+            if (node) node.batchSelected = true
+        }
+        this.callbacks.onBatchSelectionChange(new Set(this.batchSelectedIds))
+    }
+
+    private groupsKey(): string {
+        return JSON.stringify(
+            this.groups.map((g) => [g.id, g.center, [...(this.groupMembers.get(g.id) ?? [])]])
+        )
+    }
+
+    private getForceGroups(): ForceGroup[] {
+        const out: ForceGroup[] = []
+        for (const group of this.groups) {
+            const ids = this.groupMembers.get(group.id)
+            if (!ids || ids.size === 0) continue
+            // While a group is dragged its members are held by the pointer
+            if (this.groupDrag?.groupId === group.id) continue
+            out.push(group.center ? { ids, center: group.center } : { ids })
+        }
+        return out
+    }
+
+    private memberShape(node: GraphNode): MemberShape | null {
+        if (node.x == null || node.y == null) return null
+        if (this.nodeDisplay === 'title') {
+            const box = this.cardSizes[node.id] ?? this.getTitleBox(node)
+            return { kind: 'rect', x: node.x, y: node.y, w: box.w, h: box.h }
+        }
+        const card = this.cardSizes[node.id]
+        if (card) return { kind: 'rect', x: node.x, y: node.y, w: card.w, h: card.h }
+        return { kind: 'circle', x: node.x, y: node.y, r: this.getNodeSize(node) }
+    }
+
+    private paintGroups(ctx: CanvasRenderingContext2D, globalScale: number): void {
+        this.drawnGroups = []
+        if (this.showGroups && this.groups.length > 0) {
+            // Bigger groups first, so groups nested in them are drawn (and hit) on top
+            const sized = this.groups
+                .map((group) => ({
+                    group,
+                    ids: this.groupMembers.get(group.id) ?? new Set<string>()
+                }))
+                .filter((g) => g.ids.size > 0)
+                .sort((a, b) => b.ids.size - a.ids.size)
+            const fontPx = (GROUP_LABEL_PX * this.textScale) / 100
+            const font = fontPx / globalScale
+            for (const { group, ids } of sized) {
+                const shapes: MemberShape[] = []
+                for (const id of ids) {
+                    const node = this.nodeMap.get(id)
+                    const shape = node ? this.memberShape(node) : null
+                    if (shape) shapes.push(shape)
+                }
+                if (shapes.length === 0) continue
+                const hull = convexHull(shapePoints(shapes, GROUP_PADDING))
+                if (hull.length < 3) continue
+
+                ctx.save()
+                ctx.beginPath()
+                traceRoundedHull(ctx, hull, GROUP_PADDING)
+                ctx.fillStyle = hexToRgba(group.color, this.isDark ? 0.1 : 0.07)
+                ctx.fill()
+                ctx.strokeStyle = hexToRgba(group.color, 0.75)
+                ctx.lineWidth = 1.5 / globalScale
+                ctx.stroke()
+
+                const anchor = labelAnchor(hull)
+                if (anchor) {
+                    ctx.font = `600 ${font}px sans-serif`
+                    const text = `${group.name} · ${ids.size}`
+                    const padX = font * 0.6
+                    const padY = font * 0.35
+                    const w = ctx.measureText(text).width + padX * 2
+                    const h = font + padY * 2
+                    const left = anchor.x - w / 2
+                    const top = anchor.y - h / 2
+                    ctx.beginPath()
+                    ctx.roundRect(left, top, w, h, h / 2)
+                    ctx.fillStyle = hexToRgba(group.color, 0.9)
+                    ctx.fill()
+                    ctx.fillStyle = '#ffffff'
+                    ctx.textAlign = 'center'
+                    ctx.textBaseline = 'middle'
+                    ctx.fillText(text, anchor.x, anchor.y)
+                    this.drawnGroups.push({
+                        group,
+                        label: { left, top, right: left + w, bottom: top + h }
+                    })
+                }
+                ctx.restore()
+            }
+        }
+
+        if (this.marquee) {
+            const { start, end } = this.marquee
+            ctx.save()
+            ctx.strokeStyle = this.isDark ? '#93c5fd' : '#2563eb'
+            ctx.fillStyle = this.isDark ? 'rgba(147, 197, 253, 0.08)' : 'rgba(37, 99, 235, 0.06)'
+            ctx.lineWidth = 1 / globalScale
+            ctx.setLineDash([4 / globalScale, 4 / globalScale])
+            const x = Math.min(start.x, end.x)
+            const y = Math.min(start.y, end.y)
+            const w = Math.abs(end.x - start.x)
+            const h = Math.abs(end.y - start.y)
+            ctx.fillRect(x, y, w, h)
+            ctx.strokeRect(x, y, w, h)
+            ctx.restore()
+        }
+    }
+
+    /**
+     * Group label drag and Shift+drag marquee. Listeners run in the capture
+     * phase so force-graph does not also pan the canvas.
+     */
+    private setupGroupGestures(): void {
+        const el = this.canvasContainerEl
+        const toGraph = (e: MouseEvent): Pt | null => {
+            if (!this.graph) return null
+            const rect = el.getBoundingClientRect()
+            return this.graph.screen2GraphCoords(e.clientX - rect.left, e.clientY - rect.top)
+        }
+
+        this.registerDomEvent(
+            el,
+            'mousedown',
+            (e) => {
+                // A drag that ended outside the canvas left no click to swallow
+                this.swallowClick = false
+                if (e.button !== 0 || this.hoveredNode) return
+                const point = toGraph(e)
+                if (!point) return
+                const group = this.groupAt(point)
+                if (group) {
+                    this.startGroupDrag(group, point)
+                } else if (e.shiftKey) {
+                    this.marquee = { start: point, end: point }
+                } else {
+                    return
+                }
+                e.stopImmediatePropagation()
+                e.preventDefault()
+            },
+            { capture: true }
+        )
+
+        this.registerDomEvent(el.win, 'mousemove', (e) => {
+            if (!this.groupDrag && !this.marquee) return
+            const point = toGraph(e)
+            if (!point) return
+            if (this.groupDrag) this.moveGroupDrag(point)
+            else if (this.marquee) this.marquee.end = point
+        })
+
+        this.registerDomEvent(el.win, 'mouseup', (e) => {
+            if (e.button !== 0) return
+            if (this.groupDrag) {
+                this.swallowClick = true
+                this.endGroupDrag()
+            } else if (this.marquee) {
+                this.swallowClick = true
+                this.endMarquee()
+            }
+        })
+
+        this.registerDomEvent(
+            el,
+            'click',
+            (e) => {
+                if (!this.swallowClick) return
+                this.swallowClick = false
+                e.stopImmediatePropagation()
+            },
+            { capture: true }
+        )
+    }
+
+    private startGroupDrag(group: CanvasGroup, point: Pt): void {
+        const ids = this.groupMembers.get(group.id) ?? new Set<string>()
+        const members = new Map<string, { x: number; y: number; pinned: boolean }>()
+        let cx = 0
+        let cy = 0
+        for (const id of ids) {
+            const node = this.nodeMap.get(id)
+            if (node?.x == null || node.y == null) continue
+            members.set(id, { x: node.x, y: node.y, pinned: node.fx != null && node.fy != null })
+            cx += node.x
+            cy += node.y
+        }
+        if (members.size === 0) return
+        const origin = group.center ?? { x: cx / members.size, y: cy / members.size }
+        this.groupDrag = { groupId: group.id, start: point, members, origin, moved: false }
+    }
+
+    private moveGroupDrag(point: Pt): void {
+        const drag = this.groupDrag
+        if (!drag) return
+        const dx = point.x - drag.start.x
+        const dy = point.y - drag.start.y
+        if (!drag.moved && Math.hypot(dx, dy) * this.getZoom() < 3) return
+        drag.moved = true
+        for (const [id, start] of drag.members) {
+            const node = this.nodeMap.get(id)
+            if (!node) continue
+            node.x = node.fx = start.x + dx
+            node.y = node.fy = start.y + dy
+        }
+        this.graph?.d3ReheatSimulation()
+    }
+
+    /** Pinned members keep their new place; the others go back to the simulation, pulled to the new center. */
+    private endGroupDrag(): void {
+        const drag = this.groupDrag
+        this.groupDrag = null
+        if (!drag?.moved) return
+        const pinned: Record<string, { x: number; y: number }> = {}
+        let dx = 0
+        let dy = 0
+        for (const [id, start] of drag.members) {
+            const node = this.nodeMap.get(id)
+            if (!node || node.x == null || node.y == null) continue
+            dx = node.x - start.x
+            dy = node.y - start.y
+            if (start.pinned) {
+                pinned[id] = { x: node.x, y: node.y }
+            } else {
+                node.fx = undefined
+                node.fy = undefined
+            }
+        }
+        const center = { x: drag.origin.x + dx, y: drag.origin.y + dy }
+        const group = this.groups.find((g) => g.id === drag.groupId)
+        if (group) group.center = center
+        this.callbacks.onGroupDragEnd?.(drag.groupId, center, pinned)
+        this.graph?.d3ReheatSimulation()
+    }
+
+    private endMarquee(): void {
+        const m = this.marquee
+        this.marquee = null
+        if (!m) return
+        const left = Math.min(m.start.x, m.end.x)
+        const right = Math.max(m.start.x, m.end.x)
+        const top = Math.min(m.start.y, m.end.y)
+        const bottom = Math.max(m.start.y, m.end.y)
+        if ((right - left) * this.getZoom() < 4 && (bottom - top) * this.getZoom() < 4) return
+        const ids = this.nodeList
+            .filter(
+                (n) =>
+                    n.x != null &&
+                    n.y != null &&
+                    n.x >= left &&
+                    n.x <= right &&
+                    n.y >= top &&
+                    n.y <= bottom
+            )
+            .map((n) => n.id)
+        this.setBatchSelection(ids)
     }
 
     // ── Expanded cards ────────────────────────────────────────

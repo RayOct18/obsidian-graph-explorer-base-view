@@ -18,6 +18,25 @@ import { GraphZoomControls } from '../../components/graph-zoom-controls'
 import { GraphContextMenu } from '../../components/graph-context-menu'
 import type { ContextMenuAction } from '../../components/graph-context-menu'
 import { NewNoteModal } from '../../components/new-note-modal'
+import { StringSuggestModal, TextPromptModal } from '../../components/group-modals'
+import {
+    addToGroup,
+    createGroup,
+    groupRuleMatches,
+    groupsByPropertyValues,
+    hasSameRule,
+    noteTags,
+    parseCanvasGroups,
+    prunePaths,
+    removeFromGroup,
+    renamePath,
+    resolveGroupMembers,
+    serializeCanvasGroups,
+    type CanvasGroup,
+    type GroupRule
+} from '../../utils/canvas-groups'
+import { VALUE_PALETTE } from '../../utils/value-colors'
+import { parseGroupStrength } from './graph-explorer-options'
 import { QuickAddButton } from '../../components/quick-add-button'
 import { GraphMinimap } from '../../components/graph-minimap'
 import { GraphLegend } from '../../components/graph-legend'
@@ -54,6 +73,20 @@ import type {
 import { VIEW_PRESETS, clampDisplayScale, clampNodeSpacing } from '../../types/graph-types'
 import { log } from '../../../utils/log'
 
+/** Names for the palette colors, in `VALUE_PALETTE` order */
+const PALETTE_NAMES = [
+    'Blue',
+    'Green',
+    'Yellow',
+    'Red',
+    'Purple',
+    'Teal',
+    'Orange',
+    'Pink',
+    'Indigo',
+    'Cyan'
+]
+
 /**
  * Main orchestrator BasesView that ties all graph components together.
  * Creates child components, handles data flow, manages the graph lifecycle,
@@ -85,6 +118,11 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private quickAdd: QuickAddButton | null = null
     /** Notes expanded into cards (path → size in graph units); saved per view */
     private expandedCards: ExpandedCards = {}
+    /** Groups drawn around notes; saved per view under `canvasGroups` */
+    private groups: CanvasGroup[] = []
+    private groupMembers: Map<string, Set<string>> = new Map()
+    /** `canvasGroups` as last read or written, to notice edits made elsewhere */
+    private groupsRaw: string | null = null
     /** Timer for opening the side panel on a second click of the selected note */
     private pendingPanelOpen: number | null = null
     /** Note just created from the graph; selected and opened once Bases reports it */
@@ -177,7 +215,9 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onFrame: () => {
                 this.cardLayer?.position()
                 this.quickAdd?.position()
-            }
+            },
+            onGroupDragEnd: (groupId, center, pinned) =>
+                this.handleGroupDragEnd(groupId, center, pinned)
         })
         this.addChild(this.graphCanvas)
 
@@ -237,6 +277,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             },
             onBatchToggleExplored: () => void this.handleBatchToggleExplored(),
             onBatchSetMaturity: (maturity) => void this.handleBatchSetMaturity(maturity),
+            onBatchGroup: (event) => this.showBatchGroupMenu(event),
             onNodeSpacingChange: (spacing) => {
                 this.graphCanvas?.setNodeSpacing(spacing)
                 // Persist per view so the in-graph slider and the Bases option stay in sync
@@ -335,6 +376,26 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 this.syncConfigToCanvas()
                 this.rebuildGraph()
             }
+        )
+
+        // Groups follow renamed and deleted notes and folders
+        this.registerEvent(
+            this.app.vault.on('rename', (file, oldPath) => {
+                if (this.groups.length === 0) return
+                const next = renamePath(this.groups, oldPath, file.path)
+                if (next !== this.groups) this.saveGroups(next)
+            })
+        )
+        this.registerEvent(
+            this.app.vault.on('delete', (file) => {
+                if (this.groups.length === 0) return
+                const prefix = `${file.path}/`
+                const next = prunePaths(
+                    this.groups,
+                    (p) => p !== file.path && !p.startsWith(prefix)
+                )
+                if (next !== this.groups) this.saveGroups(next)
+            })
         )
 
         // Initial render (the saved viewing state is restored on the first render with data)
@@ -464,6 +525,9 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const cardFontSize = clampCardFontSize(this.config?.get('cardFontSize'))
         this.cardLayer?.setFontSize(cardFontSize)
         this.controls?.setCardFontSizeValue(cardFontSize)
+        this.graphCanvas?.setShowGroups(this.config?.get('showGroups') !== false)
+        this.graphCanvas?.setGroupStrength(parseGroupStrength(this.config?.get('groupStrength')))
+        this.readGroupsFromConfig()
         this.updateLegend()
 
         // Handle preset changes
@@ -536,6 +600,18 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 }
             ]
         })
+
+        if (this.groups.length > 0 && this.config?.get('showGroups') !== false) {
+            sections.push({
+                title: 'Groups (click to zoom)',
+                entries: this.groups.map((group) => ({
+                    color: group.color,
+                    label: group.name,
+                    detail: String(this.groupMembers.get(group.id)?.size ?? 0),
+                    onClick: () => this.graphCanvas?.zoomToGroup(group.id)
+                }))
+            })
+        }
 
         return { sections }
     }
@@ -644,6 +720,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.pruneStalePositions(positions)
         this.graphCanvas?.setSavedPositions(positions)
         this.graphCanvas?.setData(this.currentGraphData)
+        this.refreshGroupMembers()
         // Values of the "color by" property may have changed
         this.updateLegend()
 
@@ -894,13 +971,48 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         event: MouseEvent,
         position: { x: number; y: number }
     ): void {
-        this.showContextMenu(event, [
+        const group = this.graphCanvas?.groupAt(position)
+        if (group) {
+            this.showContextMenu(event, this.getGroupMenuActions(group))
+            return
+        }
+        const actions: ContextMenuAction[] = [
             {
                 label: 'New note',
                 icon: '+',
                 callback: () => this.promptNewNote(null, position)
+            },
+            {
+                label: 'New group',
+                icon: '\u25CC',
+                submenu: [
+                    {
+                        label: 'From folder\u2026',
+                        icon: '\u{1F4C1}',
+                        callback: () => this.pickFolderGroup()
+                    },
+                    {
+                        label: 'From tag\u2026',
+                        icon: '#',
+                        callback: () => this.pickTagGroup()
+                    },
+                    {
+                        label: 'By property value\u2026',
+                        icon: '\u2261',
+                        callback: () => this.pickPropertyGroups()
+                    }
+                ]
             }
-        ])
+        ]
+        const selected = this.graphCanvas?.getBatchSelectedIds()
+        if (selected && selected.size > 0) {
+            actions.push({
+                label: `Group ${selected.size} selected\u2026`,
+                icon: '\u25CC',
+                callback: () => this.promptManualGroup([...selected])
+            })
+        }
+        this.showContextMenu(event, actions)
     }
 
     private showContextMenu(event: MouseEvent, actions: ContextMenuAction[]): void {
@@ -970,6 +1082,25 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
         if (!node.frontier) {
             actions.push({
+                label: 'Groups',
+                icon: '\u25CC',
+                submenu: [
+                    ...this.groups.map((group) => {
+                        const member = this.groupMembers.get(group.id)?.has(node.id) ?? false
+                        return {
+                            label: member ? `Remove from ${group.name}` : `Add to ${group.name}`,
+                            icon: member ? '\u2713' : '+',
+                            callback: () => this.setNodesInGroup(group.id, [node.id], !member)
+                        }
+                    }),
+                    {
+                        label: 'New group with this note\u2026',
+                        icon: '\u25CC',
+                        callback: () => this.promptManualGroup([node.id])
+                    }
+                ]
+            })
+            actions.push({
                 label: 'Copy wikilink',
                 icon: '\u{1F4CB}',
                 callback: () => {
@@ -980,6 +1111,217 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         }
 
         return actions
+    }
+
+    // ── Groups ────────────────────────────────────────────────
+
+    /** Reads `canvasGroups` when it changed outside this view (or on first load). */
+    private readGroupsFromConfig(): void {
+        const raw = this.config?.get('canvasGroups')
+        const text = typeof raw === 'string' ? raw : ''
+        if (text === this.groupsRaw) return
+        this.groupsRaw = text
+        this.groups = parseCanvasGroups(text)
+        this.refreshGroupMembers()
+    }
+
+    private saveGroups(next: CanvasGroup[]): void {
+        this.groups = next
+        this.groupsRaw = serializeCanvasGroups(next)
+        this.config?.set('canvasGroups', this.groupsRaw)
+        this.refreshGroupMembers()
+        this.updateLegend()
+    }
+
+    private refreshGroupMembers(): void {
+        this.groupMembers = resolveGroupMembers(this.groups, this.currentGraphData.nodes)
+        this.graphCanvas?.setGroups(this.groups, this.groupMembers)
+    }
+
+    private updateGroup(id: string, change: (group: CanvasGroup) => CanvasGroup): void {
+        this.saveGroups(this.groups.map((g) => (g.id === id ? change(g) : g)))
+    }
+
+    private addGroup(name: string, rule: GroupRule, include: string[] = []): void {
+        if (hasSameRule(this.groups, rule)) {
+            new Notice('That group already exists')
+            return
+        }
+        this.saveGroups([...this.groups, createGroup(this.groups, name, rule, include)])
+    }
+
+    private promptManualGroup(ids: string[]): void {
+        new TextPromptModal(this.app, 'New group', '', (name) => {
+            this.addGroup(name, { kind: 'manual' }, ids)
+            this.graphCanvas?.clearBatchSelection()
+        }).open()
+    }
+
+    private pickFolderGroup(): void {
+        const folders = this.app.vault
+            .getAllFolders(false)
+            .map((f) => f.path)
+            .sort((a, b) => a.localeCompare(b))
+        new StringSuggestModal(this.app, folders, 'Folder for the group', (folder) =>
+            this.addGroup('', { kind: 'folder', folder })
+        ).open()
+    }
+
+    private pickTagGroup(): void {
+        const tags = new Set<string>()
+        for (const node of this.currentGraphData.nodes) {
+            if (!node.frontier) for (const t of noteTags(node)) tags.add(t)
+        }
+        if (tags.size === 0) {
+            new Notice('No tags on the notes in this graph')
+            return
+        }
+        new StringSuggestModal(
+            this.app,
+            [...tags].sort((a, b) => a.localeCompare(b)),
+            'Tag for the group (nested tags are included)',
+            (tag) => this.addGroup('', { kind: 'tag', tag })
+        ).open()
+    }
+
+    private pickPropertyGroups(): void {
+        const keys = new Set<string>()
+        for (const node of this.currentGraphData.nodes) {
+            if (node.frontier) continue
+            for (const key of Object.keys(node.frontmatter)) keys.add(key)
+        }
+        if (keys.size === 0) {
+            new Notice('No properties on the notes in this graph')
+            return
+        }
+        new StringSuggestModal(
+            this.app,
+            [...keys].sort((a, b) => a.localeCompare(b)),
+            'Property: one group per value',
+            (property) => {
+                const created = groupsByPropertyValues(
+                    this.groups,
+                    property,
+                    this.currentGraphData.nodes
+                )
+                if (created.length === 0) {
+                    new Notice(`No new values of ${property} to group`)
+                    return
+                }
+                this.saveGroups([...this.groups, ...created])
+                new Notice(`${created.length} groups by ${property}`)
+            }
+        ).open()
+    }
+
+    /** Adds notes to a group or takes them out, keeping the rule's own matches as exclusions. */
+    private setNodesInGroup(groupId: string, ids: string[], add: boolean): void {
+        const byId = new Map(this.currentGraphData.nodes.map((n) => [n.id, n]))
+        this.updateGroup(groupId, (group) => {
+            let g = group
+            for (const id of ids) {
+                const node = byId.get(id)
+                const matches = node ? groupRuleMatches(group, node) : false
+                g = add ? addToGroup(g, id, matches) : removeFromGroup(g, id, matches)
+            }
+            return g
+        })
+    }
+
+    private getGroupMenuActions(group: CanvasGroup): ContextMenuAction[] {
+        const members = this.groupMembers.get(group.id) ?? new Set<string>()
+        const actions: ContextMenuAction[] = [
+            {
+                label: 'Rename\u2026',
+                icon: '\u270E',
+                callback: () =>
+                    new TextPromptModal(this.app, 'Rename group', group.name, (name) =>
+                        this.updateGroup(group.id, (g) => ({ ...g, name }))
+                    ).open()
+            },
+            {
+                label: 'Color',
+                icon: '\u25CF',
+                submenu: VALUE_PALETTE.map((color, i) => ({
+                    label: PALETTE_NAMES[i] ?? color,
+                    icon: color === group.color ? '\u2713' : '\u25CF',
+                    disabled: color === group.color,
+                    callback: () => this.updateGroup(group.id, (g) => ({ ...g, color }))
+                }))
+            },
+            {
+                label: 'Select members',
+                icon: '\u2611',
+                callback: () => this.graphCanvas?.setBatchSelection(members)
+            },
+            {
+                label: 'Zoom to group',
+                icon: '\u2922',
+                callback: () => this.graphCanvas?.zoomToGroup(group.id)
+            }
+        ]
+        if (group.center) {
+            actions.push({
+                label: 'Release position',
+                icon: '\u21BA',
+                callback: () =>
+                    this.updateGroup(group.id, (g) => {
+                        const { center: _center, ...rest } = g
+                        return rest
+                    })
+            })
+        }
+        const selected = this.graphCanvas?.getBatchSelectedIds()
+        if (selected && selected.size > 0) {
+            actions.push({
+                label: `Add ${selected.size} selected`,
+                icon: '+',
+                callback: () => {
+                    this.setNodesInGroup(group.id, [...selected], true)
+                    this.graphCanvas?.clearBatchSelection()
+                }
+            })
+        }
+        actions.push({
+            label: 'Remove group (keeps notes)',
+            icon: '\u2715',
+            callback: () => this.saveGroups(this.groups.filter((g) => g.id !== group.id))
+        })
+        return actions
+    }
+
+    private showBatchGroupMenu(event: MouseEvent): void {
+        const selected = [...(this.graphCanvas?.getBatchSelectedIds() ?? [])]
+        if (selected.length === 0) return
+        this.showContextMenu(event, [
+            {
+                label: 'New group\u2026',
+                icon: '\u25CC',
+                callback: () => this.promptManualGroup(selected)
+            },
+            ...this.groups.map((group) => ({
+                label: `Add to ${group.name}`,
+                icon: '+',
+                callback: () => {
+                    this.setNodesInGroup(group.id, selected, true)
+                    this.graphCanvas?.clearBatchSelection()
+                }
+            }))
+        ])
+    }
+
+    private handleGroupDragEnd(
+        groupId: string,
+        center: { x: number; y: number },
+        pinned: Record<string, { x: number; y: number }>
+    ): void {
+        if (Object.keys(pinned).length > 0) {
+            this.config?.set(
+                'nodePositions',
+                JSON.stringify({ ...this.getSavedPositions(), ...pinned })
+            )
+        }
+        this.updateGroup(groupId, (g) => ({ ...g, center }))
     }
 
     // ── New notes ─────────────────────────────────────────────

@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import type { BasesAllOptions, BasesOptions } from 'obsidian'
-import { getGraphExplorerViewOptions } from './graph-explorer-options'
+import {
+    getGraphExplorerViewOptions,
+    GROUP_STRENGTH_DEFAULT,
+    parseGroupStrength
+} from './graph-explorer-options'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../types/graph-types'
 
@@ -13,7 +17,34 @@ function getOptions(settings?: Parameters<typeof getGraphExplorerViewOptions>[0]
     return getGraphExplorerViewOptions(settings).filter(isOption)
 }
 
+describe('parseGroupStrength', () => {
+    test('maps percent to a multiplier and clamps it', () => {
+        expect(parseGroupStrength(100)).toBe(1)
+        expect(parseGroupStrength(50)).toBe(0.5)
+        expect(parseGroupStrength(-10)).toBe(0)
+        expect(parseGroupStrength(500)).toBe(2)
+    })
+
+    test('falls back to the default for missing or invalid values', () => {
+        expect(parseGroupStrength(undefined)).toBe(GROUP_STRENGTH_DEFAULT / 100)
+        expect(parseGroupStrength('x')).toBe(GROUP_STRENGTH_DEFAULT / 100)
+        expect(parseGroupStrength(Number.NaN)).toBe(GROUP_STRENGTH_DEFAULT / 100)
+    })
+})
+
 describe('getGraphExplorerViewOptions', () => {
+    test('exposes the group options', () => {
+        const options = getOptions()
+        expect(options.find((o) => o.key === 'showGroups')).toMatchObject({
+            type: 'toggle',
+            default: true
+        })
+        expect(options.find((o) => o.key === 'groupStrength')).toMatchObject({
+            type: 'slider',
+            default: GROUP_STRENGTH_DEFAULT
+        })
+    })
+
     test('only returns flat options, never groups', () => {
         const options = getGraphExplorerViewOptions()
         expect(getOptions().length).toBe(options.length)

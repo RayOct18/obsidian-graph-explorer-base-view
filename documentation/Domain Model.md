@@ -102,6 +102,11 @@ Built-in presets: `wiki-explorer`, `exploration-progress`, `role-overview`, `mat
 - Restored on graph load by setting `fx`/`fy` (pins the node)
 - Stale entries (files no longer in vault) are pruned automatically on each graph rebuild
 
+## CanvasGroup
+
+`utils/canvas-groups.ts`. `{ id, name, rule: GroupRule, include: string[], exclude: string[], color: '#rrggbb', center?: {x, y} }`.
+`GroupRule` = `folder {folder}` | `tag {tag}` | `property {property, value}` | `manual`. Members resolved per render by `resolveGroupMembers` (group id → note ids); a note may belong to several groups. Geometry in `utils/group-hull.ts`, force in `services/group-force.ts`.
+
 ## Group Drag (Shift+Drag)
 
 - Shift+drag moves a node and all its direct neighbors as a cluster

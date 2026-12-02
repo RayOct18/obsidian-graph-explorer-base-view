@@ -912,6 +912,15 @@ body.ge-card-dragging * {
     @apply flex items-center gap-1.5;
 }
 
+.ge-legend__entry--clickable {
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.ge-legend__entry--clickable:hover {
+    background-color: var(--background-modifier-hover);
+}
+
 .ge-legend__indicator {
     @apply shrink-0;
 }
