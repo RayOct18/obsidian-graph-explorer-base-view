@@ -15,12 +15,15 @@ export interface GroupForce {
 const COHESION = 0.1
 /** Share of a non-member's depth inside a group removed per tick, before alpha */
 const SEPARATION = 0.3
-/** Room kept around a group's outermost member, in graph units */
+/** Group circle radius as a multiple of the members' RMS distance from their centroid */
+const SPREAD_RADIUS = 1.2
+/** Room added around the group circle, in graph units */
 export const GROUP_FORCE_PADDING = 40
 
 /**
  * d3 force for groups. Members are pulled toward the group's saved center or
- * their own centroid; notes outside the group are pushed out of its circle;
+ * their own centroid; notes outside the group are pushed out of its circle (sized by
+ * the members' spread, so a few far members don't make it huge);
  * groups that share no member push each other apart. Everything changes
  * velocity (scaled by alpha), so the layout settles instead of jumping.
  * Pinned nodes (fx/fy set) do not move.
@@ -60,9 +63,12 @@ export function createGroupForce(
             }
             cx /= members.length
             cy /= members.length
-            let r = 0
-            for (const m of members) r = Math.max(r, Math.hypot(m.x - cx, m.y - cy))
-            r += GROUP_FORCE_PADDING
+            // Spread (RMS distance), not the farthest member: one member linked from
+            // far away made the circle cover the whole graph, and the pushes it
+            // caused blew the layout up to ten times its size
+            let spread = 0
+            for (const m of members) spread += (m.x - cx) ** 2 + (m.y - cy) ** 2
+            const r = Math.sqrt(spread / members.length) * SPREAD_RADIUS + GROUP_FORCE_PADDING
 
             const target = group.center ?? { x: cx, y: cy }
             const pull = COHESION * strength * alpha

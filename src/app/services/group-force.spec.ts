@@ -27,6 +27,14 @@ describe('createGroupForce', () => {
         expect(a.vx ?? 0).toBe(0)
     })
 
+    test('one far member does not stretch the group circle over the graph', () => {
+        const close = Array.from({ length: 9 }, (_, i): AvoidNode => ({ id: `m${i}`, x: 0, y: 0 }))
+        const far: AvoidNode = { id: 'far', x: 1000, y: 0 }
+        const between: AvoidNode = { id: 'between', x: 600, y: 0 }
+        run([...close, far, between], [{ ids: new Set([...close.map((n) => n.id), 'far']) }])
+        expect(between.vx).toBeUndefined()
+    })
+
     test('pushes a non-member out of the group, never a pinned one', () => {
         const a: AvoidNode = { id: 'a', x: -50, y: 0 }
         const b: AvoidNode = { id: 'b', x: 50, y: 0 }
