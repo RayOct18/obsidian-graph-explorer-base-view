@@ -1,4 +1,4 @@
-import type { BasesAllOptions } from 'obsidian'
+import type { BasesAllOptions, BasesViewConfig } from 'obsidian'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../types/graph-types'
 import type { PluginSettings } from '../../types/plugin-settings.intf'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
@@ -12,7 +12,21 @@ export function parseGroupStrength(raw: unknown): number {
     return Math.max(0, Math.min(200, pct)) / 100
 }
 
-export function getGraphExplorerViewOptions(settings?: PluginSettings): BasesAllOptions[] {
+/** The `colorBy` value that colors by the frontmatter property typed in `colorProperty` */
+export const COLOR_BY_PROPERTY = 'property'
+
+/** What to color by: a built-in choice, or the typed property name (`explored` while it is empty). */
+export function resolveColorBy(colorBy: unknown, colorProperty: unknown): string {
+    const choice = typeof colorBy === 'string' && colorBy ? colorBy : 'explored'
+    if (choice !== COLOR_BY_PROPERTY) return choice
+    const name = typeof colorProperty === 'string' ? colorProperty.trim() : ''
+    return name || 'explored'
+}
+
+export function getGraphExplorerViewOptions(
+    settings?: PluginSettings,
+    config?: Pick<BasesViewConfig, 'get'>
+): BasesAllOptions[] {
     const s = settings ?? DEFAULT_SETTINGS
     return [
         {
@@ -84,8 +98,17 @@ export function getGraphExplorerViewOptions(settings?: PluginSettings): BasesAll
                 wiki_role: 'Wiki role',
                 created: 'Creation date',
                 tags: 'First tag',
-                maturity: 'Maturity level'
+                top_folder: 'Top-level folder',
+                maturity: 'Maturity level',
+                [COLOR_BY_PROPERTY]: 'Property…'
             }
+        },
+        {
+            type: 'text',
+            key: 'colorProperty',
+            displayName: 'Color property name',
+            placeholder: 'e.g. status',
+            shouldHide: () => config?.get('colorBy') !== COLOR_BY_PROPERTY
         },
         {
             type: 'dropdown',

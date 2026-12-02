@@ -37,6 +37,7 @@ Each Base view instance has its own settings, initialized from plugin defaults a
 | Draw edges from                                          | dropdown | from plugin | All links, frontmatter links only, or body links only                                            |
 | Filter by explored status                                | dropdown | from plugin | Show all notes, explored only, or unexplored only                                                |
 | Color nodes by                                           | dropdown | from plugin | Property used for node coloring                                                                  |
+| Color property name                                      | text     | —           | Frontmatter property to color by when Color nodes by is Property… (shown only then)              |
 | Size nodes by                                            | dropdown | from plugin | Property used for node sizing                                                                    |
 | Node spacing                                             | slider   | from plugin | Force repulsion strength between nodes (200–5000)                                                |
 | View preset                                              | dropdown | from plugin | Apply a built-in preset configuration                                                            |

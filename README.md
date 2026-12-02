@@ -34,7 +34,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 ### Interactive graph canvas
 
 - Force-directed layout via `force-graph` on a 2D canvas.
-- Color nodes by: explored status, confidence, wiki role, maturity, creation date, tags or any frontmatter property.
+- Color nodes by: explored status, confidence, wiki role, maturity, creation date, tags, top-level folder or any frontmatter property (Property…, then type its name).
 - Size nodes by connection count or uniform.
 - Drag a node to pin it; **Shift+drag** moves the node together with its direct neighbors as a cluster.
 - Node positions are persisted per view.

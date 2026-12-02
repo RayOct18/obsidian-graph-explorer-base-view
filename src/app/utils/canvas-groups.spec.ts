@@ -13,6 +13,7 @@ import {
     serializeCanvasGroups,
     type CanvasGroup,
     type GroupableNode,
+    withoutCenters,
     withoutPositions
 } from './canvas-groups'
 
@@ -202,5 +203,21 @@ describe('helpers', () => {
     test('createGroup names groups from their rule when no name is given', () => {
         expect(createGroup([], '', { kind: 'folder', folder: 'Work/Tasks' }).name).toBe('Tasks')
         expect(createGroup([], ' Mine ', { kind: 'manual' }).name).toBe('Mine')
+    })
+})
+
+describe('withoutCenters', () => {
+    test('drops every saved center and counts them', () => {
+        const a = { ...createGroup([], 'A', { kind: 'manual' }, [], 'a'), center: { x: 1, y: 2 } }
+        const b = createGroup([a], 'B', { kind: 'manual' }, [], 'b')
+        const { groups, released } = withoutCenters([a, b])
+        expect(released).toBe(1)
+        expect(groups.every((g) => g.center === undefined)).toBe(true)
+        expect(groups[1]).toBe(b)
+    })
+
+    test('returns the same array when no group has a center', () => {
+        const groups = [createGroup([], 'A', { kind: 'manual' }, [], 'a')]
+        expect(withoutCenters(groups).groups).toBe(groups)
     })
 })

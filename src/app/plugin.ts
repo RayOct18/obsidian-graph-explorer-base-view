@@ -39,7 +39,7 @@ export class GraphExplorerPlugin extends Plugin {
             icon: 'git-fork',
             factory: (controller, containerEl) =>
                 new GraphExplorerView(controller, containerEl, this),
-            options: () => getGraphExplorerViewOptions(this.settings)
+            options: (config) => getGraphExplorerViewOptions(this.settings, config)
         })
 
         if (registered) {

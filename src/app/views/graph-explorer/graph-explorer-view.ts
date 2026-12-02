@@ -34,10 +34,11 @@ import {
     serializeCanvasGroups,
     type CanvasGroup,
     type GroupRule,
+    withoutCenters,
     withoutPositions
 } from '../../utils/canvas-groups'
 import { VALUE_PALETTE } from '../../utils/value-colors'
-import { parseGroupStrength } from './graph-explorer-options'
+import { parseGroupStrength, resolveColorBy } from './graph-explorer-options'
 import { QuickAddButton } from '../../components/quick-add-button'
 import { GraphMinimap } from '../../components/graph-minimap'
 import { GraphLegend } from '../../components/graph-legend'
@@ -520,7 +521,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     }
 
     private syncConfigToCanvas(): void {
-        const colorBy = (this.config?.get('colorBy') as string) || 'explored'
+        const colorBy = this.getColorBy()
         const sizeBy = (this.config?.get('sizeBy') as string) || 'connections'
 
         this.graphCanvas?.setColorBy(colorBy)
@@ -570,7 +571,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     // ── Legend ─────────────────────────────────────────────────
 
     private getColorBy(): string {
-        return (this.config?.get('colorBy') as string) || 'explored'
+        return resolveColorBy(this.config?.get('colorBy'), this.config?.get('colorProperty'))
     }
 
     private updateLegend(): void {
@@ -1030,6 +1031,15 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 callback: () => this.promptManualGroup([...selected])
             })
         }
+        const pinned = Object.keys(this.getSavedPositions()).length
+        const centered = this.groups.filter((g) => g.center).length
+        if (pinned + centered > 0) {
+            actions.push({
+                label: `Release all fixed positions (${pinned + centered})`,
+                icon: '\u21BA',
+                callback: () => this.releaseAllPositions()
+            })
+        }
         this.showContextMenu(event, actions)
     }
 
@@ -1340,6 +1350,20 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 }
             }))
         ])
+    }
+
+    /** Unpins every note and releases every group's saved center, so the forces lay out everything again. */
+    private releaseAllPositions(): void {
+        const ids = Object.keys(this.getSavedPositions())
+        if (ids.length > 0) {
+            this.graphCanvas?.unpinNodes(ids)
+            this.config?.set('nodePositions', JSON.stringify({}))
+        }
+        const { groups, released } = withoutCenters(this.groups)
+        if (released > 0) this.saveGroups(groups)
+        new Notice(
+            `Released ${ids.length} note${ids.length === 1 ? '' : 's'} and ${released} group${released === 1 ? '' : 's'}`
+        )
     }
 
     /** Drops the saved positions of the given notes so the layout places them again. */

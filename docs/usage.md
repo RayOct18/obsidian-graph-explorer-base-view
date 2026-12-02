@@ -204,6 +204,7 @@ Draw an outline around related notes. A note can be in several groups, so a subf
 - **Click a group label or its outline** to fade every note outside the group; click it again, click empty canvas, or press Escape to show all.
 - **Drag a group by its label or outline** to move it. Notes you had pinned stay where you drop them; the rest settle around the new spot.
 - **Right-click a group label**: rename, color, select members, zoom to group, unpin members (lets pinned notes move again), release position, remove group (notes are kept).
+- **Right-click empty canvas → Release all fixed positions**: unpins every note and releases every group's position at once, so the layout starts fresh.
 - The legend lists the groups; click one to zoom to it.
 - View options: _Show groups_, _Group pull (%)_ (how strongly members stay together; default 30, 0 = off).
 

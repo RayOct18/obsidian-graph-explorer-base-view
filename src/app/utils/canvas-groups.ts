@@ -280,6 +280,18 @@ export function withoutPositions<T>(
     return { positions: next, removed }
 }
 
+/** Groups without saved centers, and how many had one. Returns the same array when none had. */
+export function withoutCenters(groups: CanvasGroup[]): { groups: CanvasGroup[]; released: number } {
+    let released = 0
+    const next = groups.map((group) => {
+        if (!group.center) return group
+        released++
+        const { center: _center, ...rest } = group
+        return rest
+    })
+    return { groups: released > 0 ? next : groups, released }
+}
+
 // ── Persistence ─────────────────────────────────────────────
 
 function isString(v: unknown): v is string {

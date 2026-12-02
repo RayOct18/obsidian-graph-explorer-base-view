@@ -3,7 +3,8 @@ import type { BasesAllOptions, BasesOptions } from 'obsidian'
 import {
     getGraphExplorerViewOptions,
     GROUP_STRENGTH_DEFAULT,
-    parseGroupStrength
+    parseGroupStrength,
+    resolveColorBy
 } from './graph-explorer-options'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../types/graph-types'
@@ -30,6 +31,31 @@ describe('parseGroupStrength', () => {
         expect(parseGroupStrength(undefined)).toBe(GROUP_STRENGTH_DEFAULT / 100)
         expect(parseGroupStrength('x')).toBe(GROUP_STRENGTH_DEFAULT / 100)
         expect(parseGroupStrength(Number.NaN)).toBe(GROUP_STRENGTH_DEFAULT / 100)
+    })
+})
+
+describe('resolveColorBy', () => {
+    test('built-in choices pass through; missing means explored', () => {
+        expect(resolveColorBy('tags', 'status')).toBe('tags')
+        expect(resolveColorBy(undefined, undefined)).toBe('explored')
+    })
+
+    test('Property uses the typed name, trimmed; empty falls back to explored', () => {
+        expect(resolveColorBy('property', ' status ')).toBe('status')
+        expect(resolveColorBy('property', '  ')).toBe('explored')
+        expect(resolveColorBy('property', undefined)).toBe('explored')
+    })
+})
+
+describe('color property option', () => {
+    const find = (colorBy: unknown): BasesOptions | undefined =>
+        getGraphExplorerViewOptions(undefined, { get: () => colorBy })
+            .filter(isOption)
+            .find((o) => o.key === 'colorProperty')
+
+    test('shown only while Color nodes by is Property', () => {
+        expect(find('property')?.shouldHide?.()).toBe(false)
+        expect(find('tags')?.shouldHide?.()).toBe(true)
     })
 })
 

@@ -22,6 +22,7 @@ import type { CameraState } from '../utils/view-state'
 import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
 import { createGroupForce, type ForceGroup } from '../services/group-force'
+import { topFolder } from '../utils/top-folder'
 import { createGravityForce } from '../services/gravity-force'
 import { createCollideForce } from '../services/collide-force'
 import type { CanvasGroup } from '../utils/canvas-groups'
@@ -1842,10 +1843,14 @@ export class GraphCanvas extends Component {
                 return node.maturity
             case 'tags':
                 return node.tags[0] ?? null
+            case 'top_folder':
+                return topFolder(node.id)
             case 'created':
                 return node.created != null ? this.getAgeCategory(node.created) : null
             default: {
-                const val: unknown = node.frontmatter[property]
+                const raw: unknown = node.frontmatter[property]
+                // A list colors by its first item, like tags
+                const val: unknown = Array.isArray(raw) ? raw[0] : raw
                 if (val == null) return null
                 if (
                     typeof val === 'string' ||
