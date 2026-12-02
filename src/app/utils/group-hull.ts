@@ -90,6 +90,22 @@ export function pointInPolygon(p: Pt, poly: Pt[]): boolean {
     return inside
 }
 
+/** Shortest distance from a point to the polygon's outline (inside or outside). */
+export function distanceToOutline(p: Pt, poly: Pt[]): number {
+    let best = Infinity
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[j]!
+        const b = poly[i]!
+        const dx = b.x - a.x
+        const dy = b.y - a.y
+        const len2 = dx * dx + dy * dy
+        const t =
+            len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0
+        best = Math.min(best, Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)))
+    }
+    return best
+}
+
 /** Top-center of the hull, where the label sits. */
 export function labelAnchor(poly: Pt[]): Pt | null {
     if (poly.length === 0) return null

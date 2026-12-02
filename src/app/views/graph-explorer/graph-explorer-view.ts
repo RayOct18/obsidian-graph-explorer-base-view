@@ -1295,7 +1295,12 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         actions.push({
             label: 'Remove group (keeps notes)',
             icon: '\u2715',
-            callback: () => this.saveGroups(this.groups.filter((g) => g.id !== group.id))
+            callback: () => {
+                if (this.graphCanvas?.getFocusedGroupId() === group.id) {
+                    this.graphCanvas.setFocusedGroup(null)
+                }
+                this.saveGroups(this.groups.filter((g) => g.id !== group.id))
+            }
         })
         return actions
     }
@@ -1564,6 +1569,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 this.contextMenu?.hide()
                 this.handleBackgroundClick()
                 this.graphCanvas?.clearFocus()
+                this.graphCanvas?.setFocusedGroup(null)
                 this.graphCanvas?.clearBatchSelection()
                 break
             case 'ArrowUp':

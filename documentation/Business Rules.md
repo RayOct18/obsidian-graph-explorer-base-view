@@ -91,6 +91,10 @@ When a new business rule is mentioned:
 
 - Side panel header has 📋 Copy path (vault-relative path to the clipboard, with a notice) and 🗑 Delete next to Edit/Preview (real files only, not frontier). Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
+## Layout Stability
+
+- A rebuild with the same notes and links (same topology key) must not call `graphData()` (force-graph restarts the layout on every call); properties are copied onto the existing objects (`refreshInPlace`). Only topology changes, spacing changes, drags, cards, groups reheat
+
 ## Groups
 
 - Saved per view as JSON under `canvasGroups`: `{ id, name, rule, include, exclude, color, center? }`. Earlier format `{name, folder}` / `{name, members}` is still read (→ folder / manual rule)
@@ -98,7 +102,8 @@ When a new business rule is mentioned:
 - A note can be in several groups (nested folders, overlapping tags). No exclusive assignment
 - Outline: convex hull of the members' shapes (dot circle / title box / expanded card) plus padding, rounded corners; bigger groups drawn first so nested ones sit on top. Label pill at the hull's top: `name · count`, text size fixed on screen × Text scale
 - Forces (velocity, scaled by alpha × Group pull option; pinned nodes never move): members pulled to `center` if set, else to their centroid; non-members pushed out of the group circle; groups sharing no member push apart. No teleporting
-- Only the label pill is a handle: drag moves all members; on release members pinned before keep their new place (saved to `nodePositions`), the rest go back to the simulation, and `center` becomes the new spot. "Release position" clears `center`; "Unpin members (n)" (shown when members have saved positions) drops their `nodePositions` entries so the forces place them again
+- Handles: the label pill, or within 8 screen px of the outline (inside stays empty canvas). Drag moves all members; on release members pinned before keep their new place (saved to `nodePositions`), the rest go back to the simulation, and `center` becomes the new spot. "Release position" clears `center`; "Unpin members (n)" (shown when members have saved positions) drops their `nodePositions` entries so the forces place them again
+- Click (no drag) on a label focuses the group: non-members fade to 0.15 (hovered node still shows), edges not inside the group fade, other outlines fade. Same label again, empty canvas click, or Escape clears it. Not saved
 - Shift+drag on empty canvas = marquee batch selection (replaces it). Shift+drag on a node is still neighbor drag
 - Rename / delete of notes and folders updates `include` / `exclude` and folder rules
 - Creating a rule-based group that already exists is refused (Notice). By property creates one group per value present, skipping values that have one

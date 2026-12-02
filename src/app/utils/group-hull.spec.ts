@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
     boundingCircle,
     convexHull,
+    distanceToOutline,
     labelAnchor,
     pointInPolygon,
     shapePoints,
@@ -102,5 +103,20 @@ describe('traceRoundedHull', () => {
             2
         )
         expect(calls).toEqual(['move', 'arc', 'arc', 'arc', 'close'])
+    })
+})
+
+describe('distanceToOutline', () => {
+    const square = [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 }
+    ]
+
+    test('measures to the nearest edge from inside and outside', () => {
+        expect(distanceToOutline({ x: 5, y: 1 }, square)).toBeCloseTo(1)
+        expect(distanceToOutline({ x: 5, y: -3 }, square)).toBeCloseTo(3)
+        expect(distanceToOutline({ x: 13, y: 14 }, square)).toBeCloseTo(5)
     })
 })

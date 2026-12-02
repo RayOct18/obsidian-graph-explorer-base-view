@@ -12,6 +12,7 @@ import type {
 import { clampNodeSpacing, DISPLAY_SCALE_DEFAULT } from '../types/graph-types'
 import { assignValueColors, hexToRgba, type ValueColorEntry } from '../utils/value-colors'
 import { carryOverPositions } from '../utils/layout-carry-over'
+import { refreshInPlace } from '../utils/graph-refresh'
 import type { CameraState } from '../utils/view-state'
 import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
@@ -19,6 +20,7 @@ import { createGroupForce, type ForceGroup } from '../services/group-force'
 import type { CanvasGroup } from '../utils/canvas-groups'
 import {
     convexHull,
+    distanceToOutline,
     labelAnchor,
     shapePoints,
     traceRoundedHull,
@@ -62,6 +64,8 @@ export interface GraphCanvasCallbacks {
 interface DrawnGroup {
     group: CanvasGroup
     label: { left: number; top: number; right: number; bottom: number }
+    /** Hull points (graph units), for grabbing the group by its outline */
+    hull: Pt[]
 }
 
 interface GroupDrag {
@@ -78,6 +82,8 @@ interface GroupDrag {
 const GROUP_PADDING = 28
 /** Group label text size in screen px at 100% text scale */
 const GROUP_LABEL_PX = 13
+/** How close to a group outline (screen px) the pointer grabs the group */
+const OUTLINE_GRAB_PX = 8
 
 /**
  * Minimal d3-force shapes for the three forces we configure. force-graph's
@@ -158,11 +164,16 @@ export class GraphCanvas extends Component {
     private showGroups = true
     private groupStrength = 1
     private drawnGroups: DrawnGroup[] = []
+    /** Group clicked by its label; notes outside it are faded */
+    private focusedGroupId: string | null = null
     private groupDrag: GroupDrag | null = null
     /** Shift+drag rectangle on empty canvas (graph units) */
     private marquee: { start: Pt; end: Pt } | null = null
-    /** The last pointer gesture was a group drag or marquee; its click must not deselect */
-    private swallowClick = false
+    /**
+     * A group label or marquee gesture started; force-graph reports its release
+     * as a background click one frame later, which must not clear the selection or focus
+     */
+    private suppressBackgroundClick = false
     /** Colors per value of the "color by" property, with counts (for the legend) */
     private valueColorEntries: ValueColorEntry[] = []
     private sizeMin = 0
@@ -266,7 +277,12 @@ export class GraphCanvas extends Component {
             .onBackgroundClick((event: MouseEvent) => {
                 // The node may have moved away between the two clicks of a
                 // double-click; that second click must not deselect it
+                if (this.suppressBackgroundClick) {
+                    this.suppressBackgroundClick = false
+                    return
+                }
                 if (event.detail <= 1 && !this.isSecondClick(event)) {
+                    this.focusedGroupId = null
                     this.callbacks.onBackgroundClick()
                 }
             })
@@ -335,8 +351,11 @@ export class GraphCanvas extends Component {
         this.applyForceConfig()
     }
 
+    /** Reheats only on a real change: every view config write (camera, selection) re-applies the spacing */
     setNodeSpacing(spacing: number): void {
-        this.nodeSpacing = clampNodeSpacing(spacing)
+        const next = clampNodeSpacing(spacing)
+        if (next === this.nodeSpacing) return
+        this.nodeSpacing = next
         this.applyForceConfig()
         this.graph?.d3ReheatSimulation()
     }
@@ -411,6 +430,21 @@ export class GraphCanvas extends Component {
         this.graph?.d3ReheatSimulation()
     }
 
+    /** Fades every note outside the group; null (or the same group again via toggle) shows all. */
+    setFocusedGroup(groupId: string | null): void {
+        this.focusedGroupId = groupId
+    }
+
+    getFocusedGroupId(): string | null {
+        return this.focusedGroupId
+    }
+
+    /** Members of the focused group, or null when no (visible, existing) group is focused. */
+    private getFocusedGroupMembers(): Set<string> | null {
+        if (!this.focusedGroupId || !this.showGroups) return null
+        return this.groupMembers.get(this.focusedGroupId) ?? null
+    }
+
     /** Group whose label is at a graph point (topmost first). */
     groupAt(point: Pt): CanvasGroup | null {
         if (!this.showGroups) return null
@@ -424,6 +458,12 @@ export class GraphCanvas extends Component {
             ) {
                 return group
             }
+        }
+        // Near the outline; the inside stays empty canvas (pan, marquee)
+        const reach = OUTLINE_GRAB_PX / this.getZoom()
+        for (let i = this.drawnGroups.length - 1; i >= 0; i--) {
+            const { group, hull } = this.drawnGroups[i]!
+            if (distanceToOutline(point, hull) <= reach) return group
         }
         return null
     }
@@ -515,6 +555,8 @@ export class GraphCanvas extends Component {
                 if (hull.length < 3) continue
 
                 ctx.save()
+                const focused = this.getFocusedGroupMembers()
+                if (focused && group.id !== this.focusedGroupId) ctx.globalAlpha = 0.3
                 ctx.beginPath()
                 traceRoundedHull(ctx, hull, GROUP_PADDING)
                 ctx.fillStyle = hexToRgba(group.color, this.isDark ? 0.1 : 0.07)
@@ -543,7 +585,8 @@ export class GraphCanvas extends Component {
                     ctx.fillText(text, anchor.x, anchor.y)
                     this.drawnGroups.push({
                         group,
-                        label: { left, top, right: left + w, bottom: top + h }
+                        label: { left, top, right: left + w, bottom: top + h },
+                        hull
                     })
                 }
                 ctx.restore()
@@ -583,8 +626,8 @@ export class GraphCanvas extends Component {
             el,
             'mousedown',
             (e) => {
-                // A drag that ended outside the canvas left no click to swallow
-                this.swallowClick = false
+                // A drag (no click reported) leaves the flag set; a new press starts over
+                this.suppressBackgroundClick = false
                 if (e.button !== 0 || this.hoveredNode) return
                 const point = toGraph(e)
                 if (!point) return
@@ -596,11 +639,21 @@ export class GraphCanvas extends Component {
                 } else {
                     return
                 }
+                this.suppressBackgroundClick = true
                 e.stopImmediatePropagation()
                 e.preventDefault()
             },
             { capture: true }
         )
+
+        // Show that a label or outline can be grabbed
+        this.registerDomEvent(el, 'mousemove', (e) => {
+            if (this.groupDrag || this.marquee || this.hoveredNode) return
+            const point = toGraph(e)
+            // Inline on the canvas: force-graph's own cursor class sits there and would win
+            const canvas = el.querySelector('canvas')
+            if (canvas) canvas.style.cursor = point && this.groupAt(point) ? 'grab' : ''
+        })
 
         this.registerDomEvent(el.win, 'mousemove', (e) => {
             if (!this.groupDrag && !this.marquee) return
@@ -612,25 +665,9 @@ export class GraphCanvas extends Component {
 
         this.registerDomEvent(el.win, 'mouseup', (e) => {
             if (e.button !== 0) return
-            if (this.groupDrag) {
-                this.swallowClick = true
-                this.endGroupDrag()
-            } else if (this.marquee) {
-                this.swallowClick = true
-                this.endMarquee()
-            }
+            if (this.groupDrag) this.endGroupDrag()
+            else if (this.marquee) this.endMarquee()
         })
-
-        this.registerDomEvent(
-            el,
-            'click',
-            (e) => {
-                if (!this.swallowClick) return
-                this.swallowClick = false
-                e.stopImmediatePropagation()
-            },
-            { capture: true }
-        )
     }
 
     private startGroupDrag(group: CanvasGroup, point: Pt): void {
@@ -670,7 +707,12 @@ export class GraphCanvas extends Component {
     private endGroupDrag(): void {
         const drag = this.groupDrag
         this.groupDrag = null
-        if (!drag?.moved) return
+        if (!drag) return
+        if (!drag.moved) {
+            // A click on the label: focus the group, or show everything again
+            this.focusedGroupId = this.focusedGroupId === drag.groupId ? null : drag.groupId
+            return
+        }
         const pinned: Record<string, { x: number; y: number }> = {}
         let dx = 0
         let dy = 0
@@ -835,6 +877,18 @@ export class GraphCanvas extends Component {
         // Obsidian's indexing storms).
         if (!topologyUnchanged) {
             this.nodeAlphas.clear()
+        }
+
+        // Same notes and links: update the objects the simulation holds instead
+        // of handing force-graph new data, which would restart the layout at
+        // full heat (alpha 1 plus warmup ticks) after every config write
+        if (topologyUnchanged && this.graph.graphData().nodes.length > 0) {
+            const current = this.graph.graphData()
+            refreshInPlace(current, data, this.savedPositions)
+            this.rebuildPropertyColorMap(this.nodeList)
+            this.rebuildSizeRange(this.nodeList)
+            this.applyForceConfig()
+            return
         }
 
         // Build node lookup
@@ -1121,9 +1175,11 @@ export class GraphCanvas extends Component {
             this.adjacencyMap.get(this.selectedNodeId)?.has(node.id) === true
         const isSearchActive = this.searchMatchIds.size > 0
         const isSearchMatch = this.searchMatchIds.has(node.id)
+        const focusedGroup = this.getFocusedGroupMembers()
         const isDimmed =
             (this.hoveredNode != null && !isHovered && !isNeighborOfHovered) ||
-            (isSearchActive && !isSearchMatch)
+            (isSearchActive && !isSearchMatch) ||
+            (focusedGroup != null && !focusedGroup.has(node.id) && !isHovered)
 
         // Smooth fade transition
         const targetAlpha = isDimmed ? 0.15 : 1
@@ -1456,6 +1512,13 @@ export class GraphCanvas extends Component {
             (hoveredId != null && (sourceNode?.id === hoveredId || targetNode?.id === hoveredId)) ||
             (selectedId != null && (sourceNode?.id === selectedId || targetNode?.id === selectedId))
 
+        const focusedGroup = this.getFocusedGroupMembers()
+        const outsideFocus =
+            focusedGroup != null &&
+            !isHighlightedEdge &&
+            !(focusedGroup.has(sourceNode?.id ?? '') && focusedGroup.has(targetNode?.id ?? ''))
+        if (outsideFocus) ctx.globalAlpha = 0.12
+
         ctx.beginPath()
         ctx.moveTo(sx, sy)
         ctx.lineTo(tx, ty)
@@ -1478,6 +1541,7 @@ export class GraphCanvas extends Component {
 
         ctx.stroke()
         ctx.setLineDash([])
+        ctx.globalAlpha = 1
     }
 
     // ── Visual helpers ────────────────────────────────────────
