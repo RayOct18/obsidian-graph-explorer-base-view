@@ -358,6 +358,11 @@ body.ge-resizing-row {
     color: var(--text-on-accent);
 }
 
+.ge-side-panel__delete-btn:hover {
+    color: var(--text-error);
+    border-color: var(--text-error);
+}
+
 /* Embedded Obsidian editor: drop the embed chrome, keep the editor full height */
 .ge-side-panel__editor.markdown-embed {
     border: none;
@@ -940,6 +945,35 @@ body.ge-card-dragging * {
 .ge-legend__detail {
     @apply text-xs;
     color: var(--text-faint);
+}
+
+/* ========================================
+   QUICK ADD (+ under the selected note)
+   ======================================== */
+
+/* Positioned by QuickAddButton.position(): left/top is the point under the node */
+.ge-quick-add {
+    position: absolute;
+    z-index: 6;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--text-on-accent);
+    background-color: var(--interactive-accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.ge-quick-add:hover {
+    color: var(--text-on-accent);
+    background-color: var(--interactive-accent-hover);
+}
+
+.ge-quick-add--hidden {
+    display: none;
 }
 
 /* ========================================

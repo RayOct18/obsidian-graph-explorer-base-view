@@ -18,6 +18,7 @@ import { GraphZoomControls } from '../../components/graph-zoom-controls'
 import { GraphContextMenu } from '../../components/graph-context-menu'
 import type { ContextMenuAction } from '../../components/graph-context-menu'
 import { NewNoteModal } from '../../components/new-note-modal'
+import { QuickAddButton } from '../../components/quick-add-button'
 import { GraphMinimap } from '../../components/graph-minimap'
 import { GraphLegend } from '../../components/graph-legend'
 import type { LegendConfig, LegendEntry, LegendSection } from '../../components/graph-legend'
@@ -81,6 +82,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private pendingSelectionRestore = false
     private applyLeftPanelHidden: ((hidden: boolean) => void) | null = null
     private cardLayer: GraphCardLayer | null = null
+    private quickAdd: QuickAddButton | null = null
     /** Notes expanded into cards (path → size in graph units); saved per view */
     private expandedCards: ExpandedCards = {}
     /** Timer for opening the side panel on a second click of the selected note */
@@ -134,6 +136,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.contextMenu = null
         this.cardLayer?.unload()
         this.cardLayer = null
+        this.quickAdd?.unload()
+        this.quickAdd = null
         this.expandedCards = {}
         this.viewEl?.remove()
         this.viewEl = null
@@ -170,7 +174,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onNodeDragEnd: (nodeId, x, y) => this.handleNodeDragEnd(nodeId, x, y),
             onNodeHover: (node, event) => this.handleNodeHover(node, event),
             onCameraChange: (camera) => this.saveCamera(camera),
-            onFrame: () => this.cardLayer?.position()
+            onFrame: () => {
+                this.cardLayer?.position()
+                this.quickAdd?.position()
+            }
         })
         this.addChild(this.graphCanvas)
 
@@ -186,6 +193,16 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onOpenInPanel: (id) => void this.moveCardToSidePanel(id)
         })
         this.addChild(this.cardLayer)
+
+        this.quickAdd = new QuickAddButton(graphArea, {
+            getTargetId: () => this.getQuickAddTarget(),
+            getAnchor: (id) => this.graphCanvas?.getNodeBottomOnScreen(id) ?? null,
+            onClick: (id) => {
+                const node = this.currentGraphData.nodes.find((n) => n.id === id)
+                if (node) this.promptNewNote(node, null)
+            }
+        })
+        this.addChild(this.quickAdd)
 
         // Left-side panel wrapper (controls + minimap)
         const leftPanel = graphArea.createDiv({ cls: 'ge-left-panel' })
@@ -290,7 +307,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onSetMaturity: (node, maturity) => void this.handleSetMaturity(node, maturity),
             onClose: () => this.handleBackgroundClick(),
             onNavigateToNode: (nodeId) => this.handleNavigateToNode(nodeId),
-            onCompareClose: () => this.saveComparePath(null)
+            onCompareClose: () => this.saveComparePath(null),
+            onDelete: (file) => void this.deleteNote(file)
         })
         this.addChild(this.sidePanel)
 
@@ -965,6 +983,28 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     }
 
     // ── New notes ─────────────────────────────────────────────
+
+    /** Deletes through Obsidian's confirm dialog (follows the "Confirm file deletion" setting). */
+    private async deleteNote(file: TFile): Promise<void> {
+        const confirmed = await this.app.fileManager.promptForDeletion(file)
+        if (!confirmed) return
+        // The API docs only promise the prompt, not the deletion
+        if (this.app.vault.getAbstractFileByPath(file.path)) {
+            await this.app.fileManager.trashFile(file)
+        }
+        if (this.selectedNodeId === file.path) {
+            this.closeSidePanel()
+            this.selectNode(null)
+        }
+    }
+
+    /** The selected note, unless it is unresolved or open as a card (the card covers it). */
+    private getQuickAddTarget(): string | null {
+        const id = this.selectedNodeId
+        if (!id || id in this.expandedCards) return null
+        const node = this.currentGraphData.nodes.find((n) => n.id === id)
+        return node && !node.frontier ? id : null
+    }
 
     /** Asks for a name, then creates the note; `from` gets a link to it, `position` pins it. */
     private promptNewNote(from: GraphNode | null, position: { x: number; y: number } | null): void {

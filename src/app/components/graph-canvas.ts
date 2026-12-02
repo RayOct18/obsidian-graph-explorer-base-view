@@ -337,6 +337,15 @@ export class GraphCanvas extends Component {
         return this.nodeMap.get(id) ?? null
     }
 
+    /** Screen point at the bottom center of a node's dot or title box. */
+    getNodeBottomOnScreen(id: string): { x: number; y: number } | null {
+        const node = this.nodeMap.get(id)
+        if (!node || node.x == null || node.y == null || !this.graph) return null
+        const below =
+            this.nodeDisplay === 'title' ? this.getTitleBox(node).h / 2 : this.getNodeSize(node)
+        return this.graph.graph2ScreenCoords(node.x, node.y + below)
+    }
+
     toScreen(x: number, y: number): { x: number; y: number } | null {
         return this.graph ? this.graph.graph2ScreenCoords(x, y) : null
     }

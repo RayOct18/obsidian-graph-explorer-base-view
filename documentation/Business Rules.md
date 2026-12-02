@@ -75,7 +75,7 @@ When a new business rule is mentioned:
 
 ## New Notes
 
-- Right-click background → New note (pinned at the click point); right-click node → New linked note (link appended on a new line at the end of the clicked note, via `generateMarkdownLink`, so Obsidian's link format settings apply). Frontier nodes get no New linked note
+- Right-click background → New note (pinned at the click point); right-click node → New linked note; the selected node shows a + button under its dot / title box that does the same (hidden for frontier nodes and nodes open as cards) (link appended on a new line at the end of the clicked note, via `generateMarkdownLink`, so Obsidian's link format settings apply). Frontier nodes get no New linked note
 - Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location. Same rule as Ray's base-new-note-folder vault plugin, so both agree
 - Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
 - The new note is selected and opened in the side panel once Bases includes it in the graph
@@ -86,6 +86,10 @@ When a new business rule is mentioned:
 - Box text follows the Text size slider; font 36 graph units × text scale (Ray found 14 too small); wraps at any character (Chinese titles have no spaces) to at most 2 lines of 12 × font size, last line cut with "…". Size by connections does not apply to boxes
 - Box: theme background tinted with the node color; border in the node color, green when explored, dashed and faded for external / frontier nodes. Hover / selected / focus / batch outlines follow the box shape
 - Boxes are kept apart by the card-avoid force (each box counts as a card of its own size), so titles do not overlap
+
+## Delete Button
+
+- Side panel header has 📋 Copy path (vault-relative path to the clipboard, with a notice) and 🗑 Delete next to Edit/Preview (real files only, not frontier). Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
 ## Context Menu
 

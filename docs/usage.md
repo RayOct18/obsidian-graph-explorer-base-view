@@ -77,7 +77,7 @@ Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** i
 ## New notes from the graph
 
 - Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it in the side panel.
-- Right-click a node → **New linked note**: same, and adds a link to the new note on a new line at the end of the clicked note.
+- Select a note and click the **+** under it, or right-click a node → **New linked note**: same, and adds a link to the new note on a new line at the end of the clicked note.
 - Folder: the base file's `newNoteFolder` key, else the folder of its only `file.inFolder("…")` filter, else Obsidian's default location for new notes. A base embedded in a note uses the default location.
 - A note the base filters out is created but does not appear in the graph.
 
@@ -87,7 +87,7 @@ When a node is selected, the right-side panel shows:
 
 - **Title** (click to open note in a new tab)
 - **Badges** for wiki role, confidence level, graduated notes count, tags, and external/frontier status
-- **Action buttons**: toggle explored status, set maturity level (color-coded dropdown), edit/preview toggle
+- **Action buttons**: toggle explored status, set maturity level (color-coded dropdown), edit/preview toggle, copy path (vault-relative), delete (asks first if Obsidian's "Confirm file deletion" is on; goes to your trash setting)
 - **Full rendered note content** with working links
 
 ### Editing in the panel

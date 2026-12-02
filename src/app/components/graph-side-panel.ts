@@ -1,4 +1,4 @@
-import { Component, MarkdownRenderer, TFile } from 'obsidian'
+import { Component, MarkdownRenderer, Notice, TFile } from 'obsidian'
 import { SidePanelCompare } from './side-panel-compare'
 import type { App, MarkdownFileInfo } from 'obsidian'
 import type { GraphNode, MaturityLevel } from '../types/graph-types'
@@ -19,6 +19,7 @@ export interface GraphSidePanelCallbacks {
     onNavigateToNode: (nodeId: string) => void
     /** The lower note was closed with its ✕ */
     onCompareClose?: () => void
+    onDelete: (file: TFile) => void
 }
 
 /**
@@ -366,6 +367,30 @@ export class GraphSidePanel extends Component {
             })
             if (editing) editBtn.addClass('ge-side-panel__edit-btn--active')
             this.registerDomEvent(editBtn, 'click', () => this.toggleMode())
+        }
+
+        if (editFile instanceof TFile) {
+            const copyBtn = actionsEl.createEl('button', {
+                text: '\u{1F4CB} Copy path',
+                cls: 'ge-side-panel__edit-btn',
+                attr: {
+                    'aria-label': 'Copy the note path (from the vault root)',
+                    'title': 'Copy the note path (from the vault root)'
+                }
+            })
+            this.registerDomEvent(copyBtn, 'click', () => {
+                void navigator.clipboard.writeText(editFile.path).then(
+                    () => new Notice(`Copied ${editFile.path}`),
+                    () => new Notice('Could not copy the path')
+                )
+            })
+
+            const deleteBtn = actionsEl.createEl('button', {
+                text: '\u{1F5D1} Delete',
+                cls: 'ge-side-panel__edit-btn ge-side-panel__delete-btn',
+                attr: { 'aria-label': 'Delete note', 'title': 'Delete note' }
+            })
+            this.registerDomEvent(deleteBtn, 'click', () => this.callbacks.onDelete(editFile))
         }
     }
 
