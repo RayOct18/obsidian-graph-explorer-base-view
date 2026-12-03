@@ -37,15 +37,19 @@ When a new business rule is mentioned:
 
 ## Node Visualization
 
-- Last viewing state is saved per view in the Base config: `camera` (JSON `{k, x, y}`, written 1 s after the last zoom/pan end, only when changed, flushed on unload) and `selectedNode` (path, null when cleared). Saved state (camera, selection, left panel) is read on the first render that has data, not in `onload` (config may not be available yet). On open the camera replaces zoom-to-fit; the selected note is re-selected (neighbors revealed) and its side panel reopened if it still exists in the graph
+- Device-only viewing state — `camera`, `selectedNode`, `sidePanelOpen`, `sidePanelCompare`, `leftPanelHidden` — is saved per view on this device (Obsidian local storage, key = base file path + view name), not in the Base file: these change on every pan or click, and each write let a device holding an outdated copy of the view overwrite the whole view config (groups, colors) for every device through Sync. Values an older version saved in the Base file are used until the device saves its own. A base embedded in a note has no file key and still saves them in its config
+- When the Base file changes on disk (Sync, another device), an open view takes the file's shared settings (view options, groups, positions, cards; `utils/config-reload.ts`) into its config, so its next save does not write the outdated copy back. Changes within 5 s of the view's own writes are its own saves landing and are skipped
+- Last viewing state per view: `camera` (JSON `{k, x, y}`, written 1 s after the last zoom/pan end, only when changed, flushed on unload) and `selectedNode` (path, null when cleared). Saved state (camera, selection, left panel) is read on the first render that has data, not in `onload` (config may not be available yet). On open the camera replaces zoom-to-fit; the selected note is re-selected (neighbors revealed) and its side panel reopened if it still exists in the graph
 - Node layout is not saved (only dragged, pinned nodes keep positions), so a restored camera can frame a re-laid-out graph
-- One button beside the left panel hides/shows the whole panel (controls + minimap); state persisted per view as `leftPanelHidden`
+- One button beside the left panel hides/shows the whole panel (controls + minimap); state saved per view on this device as `leftPanelHidden`
 - Node spacing, node size (`nodeScale`) and text size (`textScale`) sliders are persisted per view in the Base config and restored on open; missing or invalid scale values fall back to 100%, out-of-range ones are clamped to 20–300%. Link pull (`linkPull`, 0–300 %, default 100) is persisted the same way. Reset clears all five slider keys
 
 - Node rings must not overlap — each ring type has a distinct radius slot (explored innermost, then confidence, hover glow, selected, focused, batch outermost)
 - Highlight transitions use smooth fade-in/fade-out (exponential convergence) rather than instant opacity changes
 - Non-connected nodes dim to 15% opacity when a node is hovered or search is active
+- A clicked (selected) note fades every node except itself and its neighbors to 0.15, and links not touching it to 0.12, until the selection clears (empty canvas click, Escape). Hovering another note shows that note's neighborhood instead while hovered
 - While a node is hovered, only that node's label is drawn (neighbors still stay undimmed and their links highlighted). Without hover, labels show for the selected / focused node, neighbors of the selection, and index notes
+- Labels are drawn after all nodes, in priority order (hovered / selected / focused, then index notes, then by link count); a label that would overlap one already drawn (3 screen px gap) is skipped (`utils/label-layout.ts`)
 - Node shape is determined by wiki role and is not configurable by the user
 - `Color nodes by` → Top-level folder (`top_folder`): first folder of the note's path, `/` for notes at the vault root
 - `Color nodes by` → Property… shows `Color property name` (`colorProperty`); the typed frontmatter name is used, `explored` while empty. A list value colors by its first item
@@ -69,10 +73,10 @@ When a new business rule is mentioned:
 
 - Clicking a node selects it (highlight, reveal neighbors) but does not open the side panel; while the panel is open it follows the clicked node
 - The panel opens when the already selected node is clicked again (500 ms later, cancelled by a double-click so expanding a card does not also open it), from right-click → Open in side panel (and from navigating links inside the panel); ✕ or a background click closes it and deselects
-- Open/closed is saved per view as `sidePanelOpen`; on reopen the saved selection comes back, with the panel only if it was open
+- Open/closed is saved per view on this device as `sidePanelOpen`; on reopen the saved selection comes back, with the panel only if it was open
 - Lower note (compare): right-click → Open below in side panel shows a second note with its own editor under the first (`SidePanelCompare`). When the panel is closed, the same entry opens the note as the panel's main note instead. Clicking a node switches the note that last had the cursor (focusin on the upper content or the lower pane; resets to upper when the lower note closes); that note's header gets an accent bar while split
 - A splitter between the notes sets the lower height (min 80 px each side, default half); ✕ on the lower note closes it; closing the panel closes it too. Pending edits are flushed before its editor goes away
-- Saved per view as `sidePanelCompare` (path, empty when none) and restored with the panel
+- Saved per view on this device as `sidePanelCompare` (path, empty when none) and restored with the panel
 - Double-click uses the native `dblclick` event (OS double-click speed), not a timer around force-graph clicks: the first click selects, reveals neighbors and re-lays out the graph, which delayed the second click past the old 400 ms window. The node is the one under the first click (it may have moved by the second). A click within 500 ms of a node click is treated as the second half of a double-click: it does not reselect, and on the background it does not deselect
 
 ## New Notes
@@ -85,9 +89,9 @@ When a new business rule is mentioned:
 ## Title Boxes
 
 - View option "Show nodes as" (`nodeDisplay`): `dot` (default, unset counts as dot) or `title` — each node drawn as a rounded box holding its title instead of a dot + label. A button under the zoom buttons (▭ / •) switches it and saves the choice per view
-- Box text follows the Text size slider; font 36 graph units × text scale (Ray found 14 too small); wraps at any character (Chinese titles have no spaces) to at most 2 lines of 12 × font size, last line cut with "…". Size by connections does not apply to boxes
+- Box text follows the Text size slider; font 22 screen px × text scale (13 px at the default 60 %), the same size at any zoom, like labels; wraps at any character (Chinese titles have no spaces) to at most 2 lines of 12 × font size, last line cut with "…". Size by connections does not apply to boxes
 - Box: theme background tinted with the node color; border in the node color, green when explored, dashed and faded for external / frontier nodes. Hover / selected / focus / batch outlines follow the box shape
-- Boxes are kept apart by the card-avoid force (each box counts as a card of its own size), so titles do not overlap
+- Title mode keeps the dot layout: same forces, nothing re-laid out or reheated when switching. Each frame the on-screen notes get boxes by priority (hovered / selected / focused, then index notes, then the neighborhood in focus, then by link count; faded notes last), each only where it covers no box already drawn (4 px apart); the rest stay dots, with no labels. Zooming in leaves room for more boxes. Pushing ~2000 boxes apart instead packed them into one wall of overlapping boxes that kept jostling and hid the links
 
 ## Delete Button
 
@@ -96,9 +100,9 @@ When a new business rule is mentioned:
 ## Layout Forces
 
 - Tuned by simulating Ray's 所有筆記 graph (2049 notes, 1893 links), measuring linked ÷ unlinked distance, nearest-neighbour-is-linked rate and overlaps. Weakening the charge made it worse; range, link length, link strength and collision are what help
-- Charge `-spacing` (unlinked notes `-spacing × 0.3`, so they gather in a ring close around the graph instead of a wide one), `distanceMax` `spacing × 8`; link distance edge to edge: `spacing × 0.15` plus both dot radii (title boxes / cards count `spacing × 0.075` each). A link shorter than its two dots made collision and link fight and flung a big hub's cluster (Readwise Highlights 彙整, 178 leaves) far off the graph; link strength = min(1, d3 default (1 / smaller degree) × linkPull multiplier), multiplier 2 at 100 %
+- Charge `-spacing` (unlinked notes `-spacing × 0.3`, so they gather in a ring close around the graph instead of a wide one), `distanceMax` `spacing × 8`; link distance edge to edge: `spacing × 0.15` plus both dot radii (cards count `spacing × 0.075` each). A link shorter than its two dots made collision and link fight and flung a big hub's cluster (Readwise Highlights 彙整, 178 leaves) far off the graph; link strength = min(1, d3 default (1 / smaller degree) × linkPull multiplier), multiplier 2 at 100 %
 - Gravity (`services/gravity-force.ts`): every unpinned node pulled toward the origin at 0.02 × alpha, so clusters with few links between them don't drift apart (force-graph's `center` force only shifts the whole graph)
-- Collision (`services/collide-force.ts`): dots kept apart by radius + 8; off in title mode and for cards (cardAvoid handles those). Pinned nodes do not move
+- Collision (`services/collide-force.ts`): dots kept apart by radius + 8; off for cards (cardAvoid handles those). Pinned nodes do not move
 - Links drawn 1 px on screen (2.2 px for the hovered / selected node's links); dots never smaller than 3 px radius on screen (hit area too)
 - Default 所有筆記 results: linked ÷ unlinked distance 0.183 → 0.079, nearest neighbour linked 4 % → 15.5 %
 

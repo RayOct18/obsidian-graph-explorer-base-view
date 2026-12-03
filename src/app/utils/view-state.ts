@@ -1,5 +1,5 @@
 /**
- * Last viewing state of a Graph Explorer view, saved in the Base view config
+ * Last viewing state of a Graph Explorer view, saved on this device (see local-view-state)
  * so reopening returns to the same zoom, center and selected note.
  */
 
@@ -29,7 +29,7 @@ export function parseCameraState(raw: unknown): CameraState | null {
     return { k, x, y }
 }
 
-/** Serializes a camera, rounded so tiny jitter does not rewrite the Base file. */
+/** Serializes a camera, rounded so tiny jitter does not count as a change. */
 export function serializeCameraState(camera: CameraState): string {
     return JSON.stringify({
         k: Math.round(camera.k * 1000) / 1000,

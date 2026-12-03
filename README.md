@@ -8,7 +8,7 @@
 > - **Note cards on the graph** — double-click a node to expand it into an editable card that scales with the zoom and pushes other nodes aside. Cards are remembered per view; a **Card** slider sets their text size, and properties start collapsed.
 > - **Click to select, click again for the side panel** — the first click only selects a node; a second click on the selected node opens the side panel. A card's ◨ button moves its note into the side panel.
 > - **Two notes in the side panel** — open a second note below the first to compare and edit both; while the cursor is in the lower note, clicking a node switches the lower note.
-> - **Remembered view state** — camera, selected node, side panel, left panel and slider values are saved per view.
+> - **Remembered view state** — slider values and other settings are saved per view; camera, selected node, side panel and left panel are remembered per view on each device.
 > - **Legend lists property values** — when coloring by a property such as `status`, the legend shows each value with its color and note count, and colors stay fixed when notes are added or removed.
 > - **Readability** — stronger links, hovering shows only the hovered node's label, and defaults tuned so linked notes cluster (long-range repulsion, short strong links, no overlapping dots, node and text size 100%).
 >

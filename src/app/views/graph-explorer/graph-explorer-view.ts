@@ -39,6 +39,13 @@ import {
 } from '../../utils/canvas-groups'
 import { VALUE_PALETTE } from '../../utils/value-colors'
 import { parseGroupStrength, resolveColorBy } from './graph-explorer-options'
+import {
+    localViewStateKey,
+    parseLocalViewState,
+    type LocalViewKey,
+    type LocalViewState
+} from '../../utils/local-view-state'
+import { configUpdatesFromFile } from '../../utils/config-reload'
 import { QuickAddButton } from '../../components/quick-add-button'
 import { GraphMinimap } from '../../components/graph-minimap'
 import { GraphLegend } from '../../components/graph-legend'
@@ -95,6 +102,9 @@ const PALETTE_NAMES = [
     'Cyan'
 ]
 
+/** Obsidian writes a changed Base file a moment after the change, not at once */
+const OWN_WRITE_WINDOW_MS = 5000
+
 /**
  * Main orchestrator BasesView that ties all graph components together.
  * Creates child components, handles data flow, manages the graph lifecycle,
@@ -126,6 +136,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private quickAdd: QuickAddButton | null = null
     /** Notes expanded into cards (path → size in graph units); saved per view */
     private expandedCards: ExpandedCards = {}
+    /** Device-only viewing state (see local-view-state) */
+    private localState: LocalViewState = {}
+    /** When this view last wrote its config; the file change that follows is its own */
+    private lastConfigWrite = 0
     /** Groups drawn around notes; saved per view under `canvasGroups` */
     private groups: CanvasGroup[] = []
     private groupMembers: Map<string, Set<string>> = new Map()
@@ -269,18 +283,18 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             leftToggle.setAttr('title', label)
         }
         this.applyLeftPanelHidden = applyLeftPanelHidden
-        applyLeftPanelHidden(this.config?.get('leftPanelHidden') === true)
+        applyLeftPanelHidden(this.getLocal('leftPanelHidden') === true)
         this.registerDomEvent(leftToggle, 'click', () => {
             const hidden = !graphArea.hasClass('ge-graph-area--left-hidden')
             applyLeftPanelHidden(hidden)
-            this.config?.set('leftPanelHidden', hidden)
+            this.setLocal({ leftPanelHidden: hidden })
         })
 
         // Controls overlay
         this.controls = new GraphControls(leftPanel, {
             onSearchChange: (query) => this.handleSearchChange(query),
             onExploredFilterChange: (filter) => {
-                this.config?.set('exploredFilter', filter)
+                this.setConfig('exploredFilter', filter)
                 this.rebuildGraph()
             },
             onBatchToggleExplored: () => void this.handleBatchToggleExplored(),
@@ -289,24 +303,24 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onNodeSpacingChange: (spacing) => {
                 this.graphCanvas?.setNodeSpacing(spacing)
                 // Persist per view so the in-graph slider and the Bases option stay in sync
-                this.config?.set('nodeSpacing', clampNodeSpacing(spacing))
+                this.setConfig('nodeSpacing', clampNodeSpacing(spacing))
             },
             onLinkPullChange: (pull) => {
                 this.graphCanvas?.setLinkPull(pull)
-                this.config?.set('linkPull', clampLinkPull(pull))
+                this.setConfig('linkPull', clampLinkPull(pull))
             },
             onNodeScaleChange: (scale) => {
                 this.graphCanvas?.setNodeScale(scale)
                 // Persist per view, like node spacing, so reopening keeps it
-                this.config?.set('nodeScale', clampDisplayScale(scale))
+                this.setConfig('nodeScale', clampDisplayScale(scale))
             },
             onTextScaleChange: (scale) => {
                 this.graphCanvas?.setTextScale(scale)
-                this.config?.set('textScale', clampDisplayScale(scale))
+                this.setConfig('textScale', clampDisplayScale(scale))
             },
             onCardFontSizeChange: (size) => {
                 this.cardLayer?.setFontSize(size)
-                this.config?.set('cardFontSize', clampCardFontSize(size))
+                this.setConfig('cardFontSize', clampCardFontSize(size))
             },
             onResetSliders: () => {
                 if (this.config) resetDisplaySliders(this.config)
@@ -394,6 +408,14 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             }
         )
 
+        this.registerEvent(
+            this.app.vault.on('modify', (file) => {
+                if (file instanceof TFile && file.path === this.findBaseFile()?.path) {
+                    void this.reloadConfigFromFile(file)
+                }
+            })
+        )
+
         // Groups follow renamed and deleted notes and folders
         this.registerEvent(
             this.app.vault.on('rename', (file, oldPath) => {
@@ -426,11 +448,13 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private restoreViewState(): void {
         if (this.viewStateRestored || !this.config) return
         this.viewStateRestored = true
-        this.applyLeftPanelHidden?.(this.config.get('leftPanelHidden') === true)
+        const key = this.localKey()
+        this.localState = key ? parseLocalViewState(this.app.loadLocalStorage(key)) : {}
+        this.applyLeftPanelHidden?.(this.getLocal('leftPanelHidden') === true)
         this.expandedCards = parseExpandedCards(this.config.get('expandedCards'))
         this.graphCanvas?.setExpandedCards(this.expandedCards)
-        this.graphCanvas?.setInitialCamera(parseCameraState(this.config.get('camera')))
-        const savedSelection = parseSelectedNode(this.config.get('selectedNode'))
+        this.graphCanvas?.setInitialCamera(parseCameraState(this.getLocal('camera')))
+        const savedSelection = parseSelectedNode(this.getLocal('selectedNode'))
         if (savedSelection && this.app.vault.getAbstractFileByPath(savedSelection)) {
             this.selectedNodeId = savedSelection
             this.pendingSelectionRestore = true
@@ -446,9 +470,9 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             return
         }
         this.graphCanvas?.setSelectedNode(node.id)
-        if (this.config?.get('sidePanelOpen') !== true) return
+        if (this.getLocal('sidePanelOpen') !== true) return
         void this.sidePanel?.showNode(node)
-        const comparePath = this.config.get('sidePanelCompare')
+        const comparePath = this.getLocal('sidePanelCompare')
         const compareFile =
             typeof comparePath === 'string'
                 ? this.app.vault.getAbstractFileByPath(comparePath)
@@ -471,20 +495,20 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
     private saveComparePath(path: string | null): void {
         const value = path ?? ''
-        if ((this.config?.get('sidePanelCompare') ?? '') !== value) {
-            this.config?.set('sidePanelCompare', value)
+        if ((this.getLocal('sidePanelCompare') ?? '') !== value) {
+            this.setLocal({ sidePanelCompare: value })
         }
     }
 
     /** Opens the side panel on a note and remembers that it is open. */
     private openSidePanel(node: GraphNode): void {
         void this.sidePanel?.showNode(node)
-        if (this.config?.get('sidePanelOpen') !== true) this.config?.set('sidePanelOpen', true)
+        if (this.getLocal('sidePanelOpen') !== true) this.setLocal({ sidePanelOpen: true })
     }
 
     private toggleNodeDisplay(): void {
         const next = parseNodeDisplay(this.config?.get('nodeDisplay')) === 'title' ? 'dot' : 'title'
-        this.config?.set('nodeDisplay', next)
+        this.setConfig('nodeDisplay', next)
         this.graphCanvas?.setNodeDisplay(next)
         this.zoomControls?.setNodeDisplay(next)
     }
@@ -492,22 +516,75 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private closeSidePanel(): void {
         this.sidePanel?.hide()
         this.saveComparePath(null)
-        if (this.config?.get('sidePanelOpen') === true) this.config?.set('sidePanelOpen', false)
+        if (this.getLocal('sidePanelOpen') === true) this.setLocal({ sidePanelOpen: false })
     }
 
-    /** Debounced: zoom/pan ends fire in bursts; the Base file is rewritten only on change. */
+    /** Debounced: zoom/pan ends fire in bursts; saved only on change. */
     private saveCamera = debounce(
         (camera: CameraState) => {
             const serialized = serializeCameraState(camera)
-            if (this.config?.get('camera') !== serialized) {
-                this.config?.set('camera', serialized)
-            }
+            if (this.getLocal('camera') !== serialized) this.setLocal({ camera: serialized })
         },
         1000,
         true
     )
 
     // ── Config sync ───────────────────────────────────────────
+
+    private setConfig(key: string, value: unknown): void {
+        this.lastConfigWrite = Date.now()
+        this.config?.set(key, value)
+    }
+
+    private localKey(): string | null {
+        const file = this.findBaseFile()
+        return file && this.config ? localViewStateKey(file.path, this.config.name) : null
+    }
+
+    /** Device-only state; falls back to the Base file, where older versions saved it. */
+    private getLocal(key: LocalViewKey): unknown {
+        return key in this.localState ? this.localState[key] : this.config?.get(key)
+    }
+
+    /** Saves device-only state; a base embedded in a note has no key and keeps it in its config. */
+    private setLocal(patch: LocalViewState): void {
+        this.localState = { ...this.localState, ...patch }
+        const key = this.localKey()
+        if (key) {
+            this.app.saveLocalStorage(key, this.localState)
+            return
+        }
+        for (const [k, v] of Object.entries(patch)) this.setConfig(k, v)
+    }
+
+    /**
+     * After the Base file changes on disk (Sync, another device, an edit outside
+     * Obsidian), takes its shared settings into this open view, so the next save
+     * here does not write the outdated copy back over them. Changes within a few
+     * seconds of this view's own writes are its own saves landing.
+     */
+    private async reloadConfigFromFile(file: TFile): Promise<void> {
+        if (!this.config || Date.now() - this.lastConfigWrite < OWN_WRITE_WINDOW_MS) return
+        let parsed: unknown
+        try {
+            parsed = parseYaml(await this.app.vault.read(file))
+        } catch (error) {
+            log(`Could not read ${file.path}`, 'warn', error)
+            return
+        }
+        const config = this.config
+        if (!config || !this.initialized) return
+        const updates = configUpdatesFromFile(parsed, GRAPH_EXPLORER_VIEW_TYPE, config.name, (k) =>
+            config.get(k)
+        )
+        for (const [key, value] of updates) config.set(key, value)
+        if (updates.length > 0)
+            log(`Reloaded ${updates.map(([k]) => k).join(', ')} from ${file.path}`, 'debug')
+        this.expandedCards = parseExpandedCards(config.get('expandedCards'))
+        this.graphCanvas?.setExpandedCards(this.expandedCards)
+        this.syncConfigToCanvas()
+        this.debouncedUpdate()
+    }
 
     /**
      * Node spacing comes from the view config (Bases slider option); the plugin
@@ -562,7 +639,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         if (!preset) return
 
         for (const [key, value] of Object.entries(preset.config)) {
-            this.config?.set(key, value)
+            this.setConfig(key, value)
         }
 
         log(`Applied preset: ${preset.name}`, 'debug')
@@ -899,7 +976,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private selectNode(nodeId: string | null): void {
         const changed = this.selectedNodeId !== nodeId
         this.selectedNodeId = nodeId
-        if (changed) this.config?.set('selectedNode', nodeId)
+        if (changed) this.setLocal({ selectedNode: nodeId })
         if (changed && this.isRevealSelectedNeighborsOn()) this.rebuildGraph()
         this.graphCanvas?.setSelectedNode(nodeId)
     }
@@ -931,7 +1008,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.expandedCards = next
         this.graphCanvas?.setExpandedCards(next)
         this.cardLayer?.sync(next)
-        this.config?.set('expandedCards', serializeExpandedCards(next))
+        this.setConfig('expandedCards', serializeExpandedCards(next))
     }
 
     private handleBackgroundClick(): void {
@@ -1156,7 +1233,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private saveGroups(next: CanvasGroup[]): void {
         this.groups = next
         this.groupsRaw = serializeCanvasGroups(next)
-        this.config?.set('canvasGroups', this.groupsRaw)
+        this.setConfig('canvasGroups', this.groupsRaw)
         this.refreshGroupMembers()
         this.updateLegend()
     }
@@ -1357,7 +1434,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const ids = Object.keys(this.getSavedPositions())
         if (ids.length > 0) {
             this.graphCanvas?.unpinNodes(ids)
-            this.config?.set('nodePositions', JSON.stringify({}))
+            this.setConfig('nodePositions', JSON.stringify({}))
         }
         const { groups, released } = withoutCenters(this.groups)
         if (released > 0) this.saveGroups(groups)
@@ -1372,7 +1449,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const { positions, removed } = withoutPositions(this.getSavedPositions(), list)
         if (removed === 0) return
         this.graphCanvas?.unpinNodes(list)
-        this.config?.set('nodePositions', JSON.stringify(positions))
+        this.setConfig('nodePositions', JSON.stringify(positions))
         new Notice(`Unpinned ${removed} note${removed === 1 ? '' : 's'}`)
     }
 
@@ -1382,7 +1459,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         pinned: Record<string, { x: number; y: number }>
     ): void {
         if (Object.keys(pinned).length > 0) {
-            this.config?.set(
+            this.setConfig(
                 'nodePositions',
                 JSON.stringify({ ...this.getSavedPositions(), ...pinned })
             )
@@ -1508,7 +1585,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private handleNodeDragEnd(nodeId: string, x: number, y: number): void {
         const positions = this.getSavedPositions()
         positions[nodeId] = { x, y }
-        this.config?.set('nodePositions', JSON.stringify(positions))
+        this.setConfig('nodePositions', JSON.stringify(positions))
     }
 
     private getSavedPositions(): Record<string, { x: number; y: number }> {
@@ -1530,7 +1607,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             }
         }
         if (changed) {
-            this.config?.set('nodePositions', JSON.stringify(positions))
+            this.setConfig('nodePositions', JSON.stringify(positions))
         }
     }
 
