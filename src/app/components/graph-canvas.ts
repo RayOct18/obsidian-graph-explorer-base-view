@@ -23,6 +23,7 @@ import type { CardSize, ExpandedCards } from '../utils/expanded-cards'
 import { createCardAvoidForce } from '../services/card-avoid-force'
 import { createGroupForce, type ForceGroup } from '../services/group-force'
 import { topFolder } from '../utils/top-folder'
+import { placeLabels, type LabelBox } from '../utils/label-layout'
 import { createGravityForce } from '../services/gravity-force'
 import { createCollideForce } from '../services/collide-force'
 import type { CanvasGroup } from '../utils/canvas-groups'
@@ -141,6 +142,8 @@ export class GraphCanvas extends Component {
     private selectedNodeId: string | null = null
     private focusedNodeId: string | null = null
     private adjacencyMap: Map<string, Set<string>> = new Map()
+    /** Labels collected while painting nodes, drawn after them in `paintLabels` */
+    private pendingLabels: (LabelBox & { text: string; font: string; alpha: number })[] = []
     private nodeMap: Map<string, GraphNode> = new Map()
     private nodeList: GraphNode[] = []
     private callbacks: GraphCanvasCallbacks
@@ -177,6 +180,8 @@ export class GraphCanvas extends Component {
     private textScale = DISPLAY_SCALE_DEFAULT
     private nodeDisplay: NodeDisplay = 'dot'
     private titleBoxes: Map<string, { key: string; layout: TitleBoxLayout }> = new Map()
+    /** Notes drawn as title boxes this frame; the rest are dots (title mode only) */
+    private shownTitles = new Set<string>()
     private measureCtx: CanvasRenderingContext2D | null = null
     private initialZoomDone = false
     /** Camera to restore on first load instead of zoom-to-fit */
@@ -283,10 +288,16 @@ export class GraphCanvas extends Component {
             .onNodeClick((node: GraphNode, event: MouseEvent) => this.handleNodeClick(node, event))
             .onNodeHover((node: GraphNode | null) => this.handleNodeHover(node))
             .onZoomEnd(() => this.emitCameraChange())
-            .onRenderFramePre((ctx: CanvasRenderingContext2D, globalScale: number) =>
+            .onRenderFramePre((ctx: CanvasRenderingContext2D, globalScale: number) => {
+                this.pendingLabels = []
+                this.shownTitles =
+                    this.nodeDisplay === 'title' ? this.placeTitles(globalScale) : new Set()
                 this.paintGroups(ctx, globalScale)
-            )
-            .onRenderFramePost(() => this.callbacks.onFrame?.())
+            })
+            .onRenderFramePost((ctx: CanvasRenderingContext2D, globalScale: number) => {
+                this.paintLabels(ctx, globalScale)
+                this.callbacks.onFrame?.()
+            })
             .onNodeRightClick((node: GraphNode, event: MouseEvent) => {
                 event.preventDefault()
                 this.callbacks.onNodeRightClick(node, event)
@@ -407,20 +418,17 @@ export class GraphCanvas extends Component {
         const next = Math.max(20, Math.min(300, scale))
         if (next === this.textScale) return
         this.textScale = next
-        // Title boxes change size with the text
-        if (this.nodeDisplay === 'title') this.graph?.d3ReheatSimulation()
     }
 
     setNodeDisplay(display: NodeDisplay): void {
         if (display === this.nodeDisplay) return
+        // Same layout either way: title boxes are only drawn where there is room
         this.nodeDisplay = display
-        this.applyForceConfig()
-        this.graph?.d3ReheatSimulation()
     }
 
-    /** Dot radius the collide force keeps clear; 0 for title boxes and cards, which cardAvoid spaces */
+    /** Dot radius the collide force keeps clear; 0 for cards, which cardAvoid spaces */
     private dotRadius(id: string): number {
-        if (this.nodeDisplay === 'title' || this.cardSizes[id]) return 0
+        if (this.cardSizes[id]) return 0
         const node = this.nodeMap.get(id)
         return node ? this.getNodeSize(node) : 0
     }
@@ -454,16 +462,14 @@ export class GraphCanvas extends Component {
         const center = this.graph.d3Force('center') as CenterForce | undefined
         center?.strength(0.03)
         if (!this.graph.d3Force('cardAvoid')) {
-            const avoid = createCardAvoidForce(
-                (id): CardSize | null => this.cardSizes[id] ?? this.getTitleBoxSize(id)
-            )
+            const avoid = createCardAvoidForce((id): CardSize | null => this.cardSizes[id] ?? null)
             this.graph.d3Force(
                 'cardAvoid',
                 avoid as unknown as Parameters<typeof this.graph.d3Force>[1]
             )
         }
         if (!this.graph.d3Force('collide')) {
-            // Title boxes and cards are kept apart by cardAvoid instead
+            // Cards are kept apart by cardAvoid instead
             const collide = createCollideForce((id) => this.dotRadius(id))
             this.graph.d3Force(
                 'collide',
@@ -602,12 +608,13 @@ export class GraphCanvas extends Component {
 
     private memberShape(node: GraphNode): MemberShape | null {
         if (node.x == null || node.y == null) return null
-        if (this.nodeDisplay === 'title') {
-            const box = this.cardSizes[node.id] ?? this.getTitleBox(node)
-            return { kind: 'rect', x: node.x, y: node.y, w: box.w, h: box.h }
-        }
         const card = this.cardSizes[node.id]
         if (card) return { kind: 'rect', x: node.x, y: node.y, w: card.w, h: card.h }
+        if (this.shownTitles.has(node.id)) {
+            const box = this.getTitleBox(node)
+            const zoom = this.getZoom()
+            return { kind: 'rect', x: node.x, y: node.y, w: box.w / zoom, h: box.h / zoom }
+        }
         return { kind: 'circle', x: node.x, y: node.y, r: this.getNodeSize(node) }
     }
 
@@ -856,8 +863,9 @@ export class GraphCanvas extends Component {
     getNodeBottomOnScreen(id: string): { x: number; y: number } | null {
         const node = this.nodeMap.get(id)
         if (!node || node.x == null || node.y == null || !this.graph) return null
-        const below =
-            this.nodeDisplay === 'title' ? this.getTitleBox(node).h / 2 : this.getNodeSize(node)
+        const below = this.shownTitles.has(id)
+            ? this.getTitleBox(node).h / 2 / this.getZoom()
+            : this.getNodeSize(node)
         return this.graph.graph2ScreenCoords(node.x, node.y + below)
     }
 
@@ -1235,15 +1243,16 @@ export class GraphCanvas extends Component {
 
     // ── Node rendering ────────────────────────────────────────
 
-    private paintNode(node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number): void {
-        this.isDark = activeDocument.body.classList.contains('theme-dark')
-
-        const x = node.x ?? 0
-        const y = node.y ?? 0
-        const size = Math.max(this.getNodeSize(node), MIN_DOT_PX / globalScale)
-        const color = this.getNodeColor(node)
-        const shape = this.getNodeShape(node)
-
+    private nodeState(node: GraphNode): {
+        isSelected: boolean
+        isHovered: boolean
+        isFocused: boolean
+        isBatchSelected: boolean
+        isNeighborOfHovered: boolean
+        isNeighborOfSelected: boolean
+        isIndex: boolean
+        isDimmed: boolean
+    } {
         const isSelected = this.selectedNodeId === node.id
         const isHovered = this.hoveredNode?.id === node.id
         const isFocused = this.focusedNodeId === node.id
@@ -1257,10 +1266,48 @@ export class GraphCanvas extends Component {
         const isSearchActive = this.searchMatchIds.size > 0
         const isSearchMatch = this.searchMatchIds.has(node.id)
         const focusedGroup = this.getFocusedGroupMembers()
+        // A clicked note keeps everything but itself and its neighbors faded;
+        // hovering another note shows that one's neighborhood instead
         const isDimmed =
             (this.hoveredNode != null && !isHovered && !isNeighborOfHovered) ||
+            (this.hoveredNode == null &&
+                this.selectedNodeId != null &&
+                !isSelected &&
+                !isNeighborOfSelected) ||
             (isSearchActive && !isSearchMatch) ||
             (focusedGroup != null && !focusedGroup.has(node.id) && !isHovered)
+
+        const isIndex = node.wikiRole === 'index' && !node.frontier && !node.external
+        return {
+            isSelected,
+            isHovered,
+            isFocused,
+            isBatchSelected,
+            isNeighborOfHovered,
+            isNeighborOfSelected,
+            isIndex,
+            isDimmed
+        }
+    }
+
+    private paintNode(node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number): void {
+        this.isDark = activeDocument.body.classList.contains('theme-dark')
+
+        const x = node.x ?? 0
+        const y = node.y ?? 0
+        const size = Math.max(this.getNodeSize(node), MIN_DOT_PX / globalScale)
+        const color = this.getNodeColor(node)
+        const shape = this.getNodeShape(node)
+
+        const {
+            isSelected,
+            isHovered,
+            isFocused,
+            isBatchSelected,
+            isNeighborOfSelected,
+            isIndex,
+            isDimmed
+        } = this.nodeState(node)
 
         // Smooth fade transition
         const targetAlpha = isDimmed ? 0.15 : 1
@@ -1273,7 +1320,7 @@ export class GraphCanvas extends Component {
         const alpha = prevAlpha + (targetAlpha - prevAlpha) * factor
         this.nodeAlphas.set(node.id, alpha)
 
-        if (this.nodeDisplay === 'title') {
+        if (this.shownTitles.has(node.id)) {
             this.paintTitleNode(node, ctx, globalScale, color, alpha, {
                 isSelected,
                 isHovered,
@@ -1399,26 +1446,49 @@ export class GraphCanvas extends Component {
         // While a node is hovered, only its own label shows. Otherwise index
         // notes (diamond) always show theirs — they're navigational anchors —
         // and other nodes on selection / focus or as neighbors of the selection.
-        const isIndex = node.wikiRole === 'index' && !node.frontier && !node.external
+        // In title mode the boxes are the labels
         const showLabel =
-            this.hoveredNode != null
-                ? isHovered
-                : isSelected || isFocused || isNeighborOfSelected || isIndex
+            this.nodeDisplay === 'title'
+                ? false
+                : this.hoveredNode != null
+                  ? isHovered
+                  : isSelected || isFocused || isNeighborOfSelected || isIndex
         if (showLabel) {
             const isPrimary = isSelected || isHovered || isFocused
             const t = this.textScale / 100
             const fontSize = Math.max(((isPrimary ? 18 : 15) * t) / globalScale, 3)
-            ctx.font = `${isPrimary ? 'bold ' : ''}${fontSize}px sans-serif`
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'bottom'
-            ctx.fillStyle = this.isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)'
-            const textBaseAlpha = isPrimary ? 1 : 0.7
-            ctx.globalAlpha = textBaseAlpha * alpha
             const roleIcon = this.getRoleIcon(node.wikiRole)
-            const label = roleIcon ? `${roleIcon} ${node.name}` : node.name
-            ctx.fillText(label, x, y - size - 4)
-            ctx.globalAlpha = 1
+            this.pendingLabels.push({
+                text: roleIcon ? `${roleIcon} ${node.name}` : node.name,
+                font: `${isPrimary ? 'bold ' : ''}${fontSize}px sans-serif`,
+                alpha: (isPrimary ? 1 : 0.7) * alpha,
+                x,
+                y: y - size - 4,
+                w: 0,
+                h: fontSize,
+                // The hovered / selected note first, then index notes, then the best-linked neighbors
+                priority: isPrimary ? 3e6 : isIndex ? 2e6 : node.connectionCount
+            })
         }
+    }
+
+    /** Draws this frame's labels above every node, skipping any that would cover one already drawn. */
+    private paintLabels(ctx: CanvasRenderingContext2D, globalScale: number): void {
+        if (this.pendingLabels.length === 0) return
+        for (const label of this.pendingLabels) {
+            ctx.font = label.font
+            label.w = ctx.measureText(label.text).width
+        }
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'bottom'
+        ctx.fillStyle = this.isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)'
+        for (const i of placeLabels(this.pendingLabels, 3 / globalScale)) {
+            const label = this.pendingLabels[i]!
+            ctx.font = label.font
+            ctx.globalAlpha = label.alpha
+            ctx.fillText(label.text, label.x, label.y)
+        }
+        ctx.globalAlpha = 1
     }
 
     private paintNodePointerArea(
@@ -1428,8 +1498,11 @@ export class GraphCanvas extends Component {
     ): void {
         const x = node.x ?? 0
         const y = node.y ?? 0
-        if (this.nodeDisplay === 'title') {
-            const { w, h } = this.getTitleBox(node)
+        if (this.shownTitles.has(node.id)) {
+            const zoom = this.getZoom()
+            const box = this.getTitleBox(node)
+            const w = box.w / zoom
+            const h = box.h / zoom
             ctx.fillStyle = color
             ctx.fillRect(x - w / 2, y - h / 2, w, h)
             return
@@ -1448,7 +1521,52 @@ export class GraphCanvas extends Component {
         return `${bold ? 'bold ' : ''}${titleBoxMetrics(this.textScale).fontSize}px sans-serif`
     }
 
-    /** Box for a node's title, cached per title and text size (bold text is measured too). */
+    /**
+     * Which notes get a title box this frame: on-screen notes by priority (the
+     * hovered / selected note, index notes, the neighborhood in focus, then the
+     * best linked), each kept only where it covers no box already kept.
+     */
+    private placeTitles(globalScale: number): Set<string> {
+        const shown = new Set<string>()
+        if (!this.graph) return shown
+        const width = this.canvasContainerEl.clientWidth
+        const height = this.canvasContainerEl.clientHeight
+        const topLeft = this.graph.screen2GraphCoords(0, 0)
+        const bottomRight = this.graph.screen2GraphCoords(width, height)
+        const ids: string[] = []
+        const boxes: LabelBox[] = []
+        for (const node of this.nodeList) {
+            if (node.x == null || node.y == null) continue
+            const box = this.getTitleBox(node)
+            const w = box.w / globalScale
+            const h = box.h / globalScale
+            if (
+                node.x + w / 2 < topLeft.x ||
+                node.x - w / 2 > bottomRight.x ||
+                node.y + h / 2 < topLeft.y ||
+                node.y - h / 2 > bottomRight.y
+            ) {
+                continue
+            }
+            const state = this.nodeState(node)
+            const priority =
+                (state.isSelected || state.isHovered || state.isFocused
+                    ? 3e6
+                    : state.isIndex
+                      ? 2e6
+                      : state.isNeighborOfHovered || state.isNeighborOfSelected
+                        ? 1e6
+                        : 0) +
+                (state.isDimmed ? -1e6 : 0) +
+                node.connectionCount
+            ids.push(node.id)
+            boxes.push({ x: node.x, y: node.y + h / 2, w, h, priority })
+        }
+        for (const i of placeLabels(boxes, 4 / globalScale)) shown.add(ids[i]!)
+        return shown
+    }
+
+    /** Box for a node's title in screen px, cached per title and text size (bold text is measured too). */
     private getTitleBox(node: GraphNode): TitleBoxLayout {
         const metrics = titleBoxMetrics(this.textScale)
         const key = `${node.name}|${metrics.fontSize}`
@@ -1467,14 +1585,6 @@ export class GraphCanvas extends Component {
         return layout
     }
 
-    private getTitleBoxSize(id: string): CardSize | null {
-        if (this.nodeDisplay !== 'title') return null
-        const node = this.nodeMap.get(id)
-        if (!node) return null
-        const { w, h } = this.getTitleBox(node)
-        return { w, h }
-    }
-
     private paintTitleNode(
         node: GraphNode,
         ctx: CanvasRenderingContext2D,
@@ -1488,12 +1598,16 @@ export class GraphCanvas extends Component {
             isBatchSelected: boolean
         }
     ): void {
-        const x = node.x ?? 0
-        const y = node.y ?? 0
+        // Boxes keep their screen size at any zoom, like labels: drawn in px around the node
+        ctx.save()
+        ctx.translate(node.x ?? 0, node.y ?? 0)
+        ctx.scale(1 / globalScale, 1 / globalScale)
+        const x = 0
+        const y = 0
         const box = this.getTitleBox(node)
         const metrics = titleBoxMetrics(this.textScale)
         const radius = metrics.fontSize * 0.35
-        const line = 1 / globalScale
+        const line = 1
         const outline = (grow: number): void => {
             ctx.beginPath()
             ctx.roundRect(
@@ -1572,6 +1686,7 @@ export class GraphCanvas extends Component {
         const top = y - ((box.lines.length - 1) * metrics.lineHeight) / 2
         box.lines.forEach((text, i) => ctx.fillText(text, x, top + i * metrics.lineHeight))
         ctx.globalAlpha = 1
+        ctx.restore()
     }
 
     // ── Link rendering ────────────────────────────────────────
@@ -1598,7 +1713,11 @@ export class GraphCanvas extends Component {
             focusedGroup != null &&
             !isHighlightedEdge &&
             !(focusedGroup.has(sourceNode?.id ?? '') && focusedGroup.has(targetNode?.id ?? ''))
-        if (outsideFocus) ctx.globalAlpha = 0.12
+        // Same rule as the node fade: the hovered note, else the clicked one
+        const activeId = hoveredId ?? selectedId
+        const offActive =
+            activeId != null && sourceNode?.id !== activeId && targetNode?.id !== activeId
+        if (outsideFocus || offActive) ctx.globalAlpha = 0.12
 
         ctx.beginPath()
         ctx.moveTo(sx, sy)

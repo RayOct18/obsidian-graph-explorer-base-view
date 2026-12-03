@@ -16,20 +16,20 @@ nav_order: 2
 
 ### Mouse
 
-| Action                 | Effect                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Click node             | Select node; the side panel follows it only when already open                                                   |
-| Ctrl/Cmd + hover       | Page preview of the note (also: hover, then press Ctrl/Cmd)                                                     |
-| Double-click node      | Expand the note into an editable card on the graph (again to collapse)                                          |
-| Right-click node       | Context menu (open in side panel, new linked note, expand card, explored toggle, set maturity ›, copy wikilink) |
-| Right-click background | **New note** at that spot                                                                                       |
-| Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                           |
-| Shift+drag node        | Move the node and all its direct neighbors as a group                                                           |
-| Shift+drag background  | Select the notes inside the rectangle (batch selection)                                                         |
-| Scroll wheel           | Zoom in/out                                                                                                     |
-| Click background       | Deselect node, close side panel                                                                                 |
-| Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                      |
-| Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                               |
+| Action                 | Effect                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Click node             | Select node and fade everything except it and its linked notes; the side panel follows it only when already open |
+| Ctrl/Cmd + hover       | Page preview of the note (also: hover, then press Ctrl/Cmd)                                                      |
+| Double-click node      | Expand the note into an editable card on the graph (again to collapse)                                           |
+| Right-click node       | Context menu (open in side panel, new linked note, expand card, explored toggle, set maturity ›, copy wikilink)  |
+| Right-click background | **New note** at that spot                                                                                        |
+| Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                            |
+| Shift+drag node        | Move the node and all its direct neighbors as a group                                                            |
+| Shift+drag background  | Select the notes inside the rectangle (batch selection)                                                          |
+| Scroll wheel           | Zoom in/out                                                                                                      |
+| Click background       | Deselect node, close side panel                                                                                  |
+| Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                       |
+| Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                                |
 
 ### Keyboard
 
@@ -73,7 +73,7 @@ Open it by clicking the selected node again (a separate click, not a double-clic
 
 ## Title boxes
 
-Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored); boxes push each other apart so titles do not overlap. Click **•** to go back to dots; the choice is saved per view.
+Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored). The layout stays the same as with dots: boxes go to the most important notes first (the one you hover or select, index notes, its neighbors, then the best linked), and notes with no room for a box stay dots. Zoom in to see more titles. Click **•** to go back to dots; the choice is saved per view.
 
 ## New notes from the graph
 

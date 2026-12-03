@@ -6,7 +6,7 @@ export function parseNodeDisplay(value: unknown): NodeDisplay {
 
 export interface TitleBoxLayout {
     lines: string[]
-    /** Box size in graph units, padding included */
+    /** Box size in screen px, padding included */
     w: number
     h: number
 }
@@ -21,12 +21,11 @@ export interface TitleBoxMetrics {
 }
 
 /**
- * Title box metrics for a text scale in percent. Sizes are in graph units, so boxes
- * zoom with the graph; at the default 60% text and a typical zoom of 0.5–0.8 the
- * text comes out around 11–17 px on screen.
+ * Title box metrics for a text scale in percent, in screen px: boxes keep their
+ * size at any zoom, like labels (13 px text at the default 60%).
  */
 export function titleBoxMetrics(textScale: number): TitleBoxMetrics {
-    const fontSize = 36 * (textScale / 100)
+    const fontSize = 22 * (textScale / 100)
     return {
         fontSize,
         maxTextWidth: fontSize * 12,
