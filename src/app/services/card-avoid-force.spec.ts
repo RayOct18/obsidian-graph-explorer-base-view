@@ -59,6 +59,27 @@ describe('createCardAvoidForce', () => {
         expect(b.vx).toBeGreaterThan(0)
     })
 
+    test('two overlapping cards each take the full push once', () => {
+        const a: AvoidNode = { id: 'a', x: 0, y: 0 }
+        const b: AvoidNode = { id: 'b', x: 150, y: 0 }
+        run([a, b], { a: card, b: card })
+        // Overlap 50, strength 0.6
+        expect(a.vx).toBeCloseTo(-30)
+        expect(b.vx).toBeCloseTo(30)
+    })
+
+    test('finds overlaps across far-apart and neighboring grid cells', () => {
+        const small = { w: 20, h: 20 }
+        // Cells are 20 wide here: 9 and 11 sit in different cells but overlap
+        const a: AvoidNode = { id: 'a', x: 9, y: 0 }
+        const b: AvoidNode = { id: 'b', x: 11, y: 0 }
+        const far: AvoidNode = { id: 'far', x: 5000, y: 0 }
+        run([a, b, far], { a: small, b: small, far: small })
+        expect(a.vx).toBeLessThan(0)
+        expect(b.vx).toBeGreaterThan(0)
+        expect(far.vx).toBeUndefined()
+    })
+
     test('does nothing without cards', () => {
         const b: AvoidNode = { id: 'b', x: 0, y: 0 }
         run([b], {})
