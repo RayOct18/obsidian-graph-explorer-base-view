@@ -96,9 +96,14 @@ When a new business rule is mentioned:
 - Box: theme background tinted with the node color; border in the node color, green when explored, dashed and faded for external / frontier nodes. Hover / selected / focus / batch outlines follow the box shape
 - Title mode keeps the dot layout: same forces, nothing re-laid out or reheated when switching. Each frame the on-screen notes get boxes by priority (hovered / selected / focused, then index notes, then the neighborhood in focus, then by link count; faded notes last), each only where it covers no box already drawn (4 px apart); the rest stay dots, with no labels. Zooming in leaves room for more boxes. Pushing ~2000 boxes apart instead packed them into one wall of overlapping boxes that kept jostling and hid the links
 
-## Delete Button
+## Side Panel Header
 
-- Side panel header has 📋 Copy path (vault-relative path to the clipboard, with a notice) and 🗑 Delete next to Edit/Preview (real files only, not frontier). Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
+- Rows: title with ⋯ and ✕; the note's folder (click copies the vault-relative path, with a notice); badges (explored and maturity shown as badges when set); Edit/Preview, with the Note Review buttons pushed to the right. Real files only for ⋯, folder and Edit, not frontier
+- ⋯ menu (Obsidian `Menu`): Mark as explored / unexplored and Maturity (checked level) for non-external notes, then Delete note. These were buttons until 2026-12-05; Ray uses neither maturity (no note has it) nor explored outside a few task notes, so they moved out of the row. Right-click on the node still has them
+
+## Delete
+
+- ⋯ → Delete note Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
 ## Layout Forces
 

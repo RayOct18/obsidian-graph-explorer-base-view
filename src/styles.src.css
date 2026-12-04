@@ -305,42 +305,27 @@ body.ge-resizing-row {
     font-family: var(--font-monospace);
 }
 
+.ge-side-panel__path {
+    @apply text-xs truncate cursor-pointer mt-0.5;
+    color: var(--text-faint);
+}
+
+.ge-side-panel__path:hover {
+    color: var(--text-muted);
+    text-decoration: underline;
+}
+
+.ge-side-panel__explored-badge {
+    color: rgba(22, 163, 74, 1);
+    background-color: rgba(34, 197, 94, 0.15);
+}
+
+.ge-side-panel__review {
+    @apply flex items-center gap-1.5 ml-auto;
+}
+
 .ge-side-panel__actions {
     @apply flex flex-wrap items-center gap-1.5 mt-1.5;
-}
-
-.ge-side-panel__toggle-explored {
-    @apply text-xs px-2 py-1 rounded cursor-pointer;
-    border: 1px solid var(--background-modifier-border);
-    background-color: var(--interactive-normal);
-    color: var(--text-muted);
-    transition: all 0.15s ease;
-}
-
-.ge-side-panel__toggle-explored:hover {
-    background-color: var(--interactive-hover);
-    color: var(--text-normal);
-}
-
-.ge-side-panel__toggle-explored--active {
-    background-color: rgba(34, 197, 94, 0.15);
-    border-color: rgba(34, 197, 94, 0.4);
-    color: rgba(34, 197, 94, 1);
-}
-
-.ge-side-panel__maturity-select {
-    @apply text-xs px-1.5 rounded cursor-pointer;
-    height: var(--input-height, 28px);
-    line-height: normal;
-    border: 1px solid var(--background-modifier-border);
-    background-color: var(--interactive-normal);
-    color: var(--text-muted);
-    transition: all 0.15s ease;
-}
-
-.ge-side-panel__maturity-select:hover {
-    background-color: var(--interactive-hover);
-    color: var(--text-normal);
 }
 
 .ge-side-panel__edit-btn {

@@ -1,4 +1,4 @@
-import { Component, MarkdownRenderer, Notice, TFile } from 'obsidian'
+import { Component, MarkdownRenderer, Menu, Notice, TFile } from 'obsidian'
 import { SidePanelCompare } from './side-panel-compare'
 import type { App, MarkdownFileInfo } from 'obsidian'
 import type { GraphNode, MaturityLevel } from '../types/graph-types'
@@ -233,6 +233,17 @@ export class GraphSidePanel extends Component {
             })
         }
 
+        const file = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
+        const noteFile = file instanceof TFile ? file : null
+        if (noteFile) {
+            const moreBtn = titleRow.createEl('button', {
+                cls: 'ge-side-panel__close clickable-icon',
+                attr: { 'aria-label': 'More actions', 'title': 'More actions' }
+            })
+            moreBtn.textContent = '\u22EF'
+            this.registerDomEvent(moreBtn, 'click', (e) => this.showMoreMenu(e, node, noteFile))
+        }
+
         const closeBtn = titleRow.createEl('button', {
             cls: 'ge-side-panel__close clickable-icon',
             attr: { 'aria-label': 'Close panel', 'title': 'Close panel' }
@@ -242,7 +253,23 @@ export class GraphSidePanel extends Component {
             this.callbacks.onClose()
         })
 
-        // Row 2: Badges/pills
+        // Row 2: where the note lives; a click copies the full path
+        if (noteFile) {
+            const pathEl = this.headerEl.createDiv({
+                text:
+                    noteFile.parent && !noteFile.parent.isRoot() ? `${noteFile.parent.path}/` : '/',
+                cls: 'ge-side-panel__path',
+                attr: { title: `Copy path: ${noteFile.path}` }
+            })
+            this.registerDomEvent(pathEl, 'click', () => {
+                void navigator.clipboard.writeText(noteFile.path).then(
+                    () => new Notice(`Copied ${noteFile.path}`),
+                    () => new Notice('Could not copy the path')
+                )
+            })
+        }
+
+        // Row 3: Badges/pills
         const badgesEl = this.headerEl.createDiv({ cls: 'ge-side-panel__badges' })
 
         if (node.external) {
@@ -294,6 +321,20 @@ export class GraphSidePanel extends Component {
                 }
             })
         }
+        if (node.explored && !node.external && !node.frontier) {
+            badgesEl.createSpan({
+                text: 'explored',
+                cls: 'ge-side-panel__badge ge-side-panel__explored-badge',
+                attr: { title: 'Marked as explored (change it in the ⋯ menu)' }
+            })
+        }
+        if (node.maturity !== 'unknown' && !node.external && !node.frontier) {
+            badgesEl.createSpan({
+                text: node.maturity,
+                cls: `ge-side-panel__badge ge-side-panel__maturity-badge ge-side-panel__maturity-select--${node.maturity}`,
+                attr: { title: 'Maturity (change it in the ⋯ menu)' }
+            })
+        }
         if (node.tags.length > 0) {
             for (const tag of node.tags.slice(0, 5)) {
                 badgesEl.createSpan({
@@ -304,64 +345,10 @@ export class GraphSidePanel extends Component {
             }
         }
 
-        // Row 3: Action buttons
+        // Row 4: Edit, and the review buttons on the right
         const actionsEl = this.headerEl.createDiv({ cls: 'ge-side-panel__actions' })
 
-        if (!node.external && !node.frontier) {
-            const toggleBtn = actionsEl.createEl('button', {
-                cls: 'ge-side-panel__toggle-explored',
-                attr: {
-                    'aria-label': node.explored ? 'Mark as unexplored' : 'Mark as explored',
-                    'title': node.explored ? 'Mark as unexplored' : 'Mark as explored'
-                }
-            })
-            toggleBtn.textContent = node.explored ? '\u2713 Explored' : '\u25CB Mark explored'
-            if (node.explored) {
-                toggleBtn.addClass('ge-side-panel__toggle-explored--active')
-            }
-            this.registerDomEvent(toggleBtn, 'click', () => {
-                if (this.currentNode) {
-                    this.callbacks.onToggleExplored(this.currentNode)
-                }
-            })
-        }
-
-        if (!node.external && !node.frontier) {
-            const maturitySelect = actionsEl.createEl('select', {
-                cls: `ge-side-panel__maturity-select ge-side-panel__maturity-select--${node.maturity}`,
-                attr: {
-                    'aria-label': 'Set maturity level',
-                    'title': 'Set maturity level'
-                }
-            })
-            const levels: { value: MaturityLevel; label: string }[] = [
-                { value: 'unknown', label: 'No maturity' },
-                { value: 'stub', label: '\u{1F7E0} Stub' },
-                { value: 'draft', label: '\u{1F7E1} Draft' },
-                { value: 'substantial', label: '\u{1F535} Substantial' },
-                { value: 'mature', label: '\u{1F7E2} Mature' }
-            ]
-            for (const level of levels) {
-                const option = maturitySelect.createEl('option', {
-                    text: level.label,
-                    value: level.value
-                })
-                if (level.value === node.maturity) {
-                    option.selected = true
-                }
-            }
-            this.registerDomEvent(maturitySelect, 'change', () => {
-                if (this.currentNode) {
-                    const val = maturitySelect.value as MaturityLevel
-                    this.callbacks.onSetMaturity(this.currentNode, val)
-                    // Update styling to match new value
-                    maturitySelect.className = `ge-side-panel__maturity-select ge-side-panel__maturity-select--${val}`
-                }
-            })
-        }
-
-        const editFile = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
-        if (editFile instanceof TFile && canEmbedEditor(this.app, editFile)) {
+        if (noteFile && canEmbedEditor(this.app, noteFile)) {
             const editing = this.mode === 'edit'
             const editBtn = actionsEl.createEl('button', {
                 text: editing ? '\u{1F441} Preview' : '\u270E Edit',
@@ -375,8 +362,9 @@ export class GraphSidePanel extends Component {
             this.registerDomEvent(editBtn, 'click', () => this.toggleMode())
         }
 
-        if (editFile instanceof TFile && this.callbacks.isReviewAvailable?.()) {
-            const reviewedBtn = actionsEl.createEl('button', {
+        if (noteFile && this.callbacks.isReviewAvailable?.()) {
+            const reviewEl = actionsEl.createDiv({ cls: 'ge-side-panel__review' })
+            const reviewedBtn = reviewEl.createEl('button', {
                 cls: 'ge-side-panel__edit-btn',
                 attr: {
                     'aria-label': 'Mark as reviewed today',
@@ -385,10 +373,10 @@ export class GraphSidePanel extends Component {
             })
             reviewedBtn.textContent = 'Reviewed \u2713'
             this.registerDomEvent(reviewedBtn, 'click', () =>
-                this.callbacks.onMarkReviewed?.(editFile)
+                this.callbacks.onMarkReviewed?.(noteFile)
             )
             if (this.callbacks.onMarkDone) {
-                const doneBtn = actionsEl.createEl('button', {
+                const doneBtn = reviewEl.createEl('button', {
                     cls: 'ge-side-panel__edit-btn',
                     attr: {
                         'aria-label': 'Done: keep the note but stop reviewing it',
@@ -396,39 +384,58 @@ export class GraphSidePanel extends Component {
                     }
                 })
                 doneBtn.textContent = 'Done \u2713\u2713'
-                this.registerDomEvent(doneBtn, 'click', () => this.callbacks.onMarkDone?.(editFile))
+                this.registerDomEvent(doneBtn, 'click', () => this.callbacks.onMarkDone?.(noteFile))
             }
-            const archiveBtn = actionsEl.createEl('button', {
+            const archiveBtn = reviewEl.createEl('button', {
                 text: '\u{1F4E6} Archive',
                 cls: 'ge-side-panel__edit-btn',
                 attr: { 'aria-label': 'Move to archive folder', 'title': 'Move to archive folder' }
             })
-            this.registerDomEvent(archiveBtn, 'click', () => this.callbacks.onArchive?.(editFile))
+            this.registerDomEvent(archiveBtn, 'click', () => this.callbacks.onArchive?.(noteFile))
         }
+    }
 
-        if (editFile instanceof TFile) {
-            const copyBtn = actionsEl.createEl('button', {
-                text: '\u{1F4CB} Copy path',
-                cls: 'ge-side-panel__edit-btn',
-                attr: {
-                    'aria-label': 'Copy the note path (from the vault root)',
-                    'title': 'Copy the note path (from the vault root)'
-                }
-            })
-            this.registerDomEvent(copyBtn, 'click', () => {
-                void navigator.clipboard.writeText(editFile.path).then(
-                    () => new Notice(`Copied ${editFile.path}`),
-                    () => new Notice('Could not copy the path')
+    /** Settings that are rarely changed and the destructive action live here, not in the button row. */
+    private showMoreMenu(event: MouseEvent, node: GraphNode, file: TFile): void {
+        const menu = new Menu()
+        if (!node.external) {
+            menu.addItem((item) =>
+                item
+                    .setTitle(node.explored ? 'Mark as unexplored' : 'Mark as explored')
+                    .setIcon(node.explored ? 'circle' : 'check-circle')
+                    .onClick(() => {
+                        if (this.currentNode) this.callbacks.onToggleExplored(this.currentNode)
+                    })
+            )
+            menu.addSeparator()
+            const levels: { value: MaturityLevel; label: string }[] = [
+                { value: 'unknown', label: 'No maturity' },
+                { value: 'stub', label: 'Maturity: stub' },
+                { value: 'draft', label: 'Maturity: draft' },
+                { value: 'substantial', label: 'Maturity: substantial' },
+                { value: 'mature', label: 'Maturity: mature' }
+            ]
+            for (const level of levels) {
+                menu.addItem((item) =>
+                    item
+                        .setTitle(level.label)
+                        .setChecked(node.maturity === level.value)
+                        .onClick(() => {
+                            if (this.currentNode)
+                                this.callbacks.onSetMaturity(this.currentNode, level.value)
+                        })
                 )
-            })
-
-            const deleteBtn = actionsEl.createEl('button', {
-                text: '\u{1F5D1} Delete',
-                cls: 'ge-side-panel__edit-btn ge-side-panel__delete-btn',
-                attr: { 'aria-label': 'Delete note', 'title': 'Delete note' }
-            })
-            this.registerDomEvent(deleteBtn, 'click', () => this.callbacks.onDelete(editFile))
+            }
+            menu.addSeparator()
         }
+        menu.addItem((item) =>
+            item
+                .setTitle('Delete note')
+                .setIcon('trash-2')
+                .setWarning(true)
+                .onClick(() => this.callbacks.onDelete(file))
+        )
+        menu.showAtMouseEvent(event)
     }
 
     private async renderContent(file: TFile): Promise<void> {

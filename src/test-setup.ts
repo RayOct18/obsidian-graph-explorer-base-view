@@ -29,6 +29,7 @@ void mock.module('obsidian', () => ({
     Component: class Component {},
     BasesView: class BasesView {},
     Modal: class Modal {},
+    Menu: class Menu {},
     FuzzySuggestModal: class FuzzySuggestModal {},
     parseYaml: (): unknown => ({}),
     MarkdownRenderer: { render: async () => {} },

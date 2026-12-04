@@ -71,6 +71,8 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 
 ## Side panel
 
+The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are **✎ Edit / Preview** and, with Note Review on, the review buttons. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
+
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
 
 ## Title boxes
