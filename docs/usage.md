@@ -177,6 +177,16 @@ When you drag a node to reposition it, the position is saved in the view's confi
 
 Saved positions are keyed by file path. If a note is renamed, moved, or deleted, its stale position entry is automatically cleaned up on the next graph load.
 
+## Note review
+
+With the [Note Review](https://github.com/RayOct18/obsidian-note-review) plugin turned on, the graph can walk you through notes due for review:
+
+- **🔀** in the zoom controls picks a random note on this graph that Note Review would offer (its folders, archive folder and review interval apply), selects it, moves the camera to it and opens it in the side panel.
+- In the side panel, **Reviewed ✓** writes today's date to the note, **Done ✓✓** keeps the note where it is but takes it out of the review for good, and **📦 Archive** moves it to Note Review's archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
+- Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
+
+Without Note Review these controls are hidden.
+
 ## Frontier nodes
 
 Frontier nodes represent unresolved links — references to notes that don't exist yet. They appear as dashed, semi-transparent red nodes. Enable them via the view option **Show frontier nodes (unresolved links)**.

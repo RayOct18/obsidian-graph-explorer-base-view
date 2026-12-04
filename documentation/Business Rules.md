@@ -127,6 +127,14 @@ When a new business rule is mentioned:
 - Creating a rule-based group that already exists is refused (Notice). By property creates one group per value present, skipping values that have one
 - `showGroups` off hides outlines and turns the forces off; `groupStrength` 0–200 % (30 default, so links shape the layout more than groups)
 
+## Note Review
+
+- Uses the Note Review plugin's `api` (version 1: `isCandidate`, `isRecentlyReviewed`, `markReviewed`, `archive`) through `app.plugins.getPlugin('note-review')`; all rules (folders, archive folder, interval, property) stay in Note Review. Without it (off, or no matching api) the 🔀 button and the side panel buttons are hidden and no badges are drawn
+- 🔀 picks uniformly among this graph's nodes that are candidates, never frontier or external nodes; it selects the node, centers on it and opens the side panel, and remembers it as the note under review
+- Done (Note Review's optional `isDone` / `setDone`): the side panel's Done ✓✓ marks the note done; done notes are never candidates. The button shows only when Note Review has `setDone`
+- Side panel Reviewed ✓ / Done ✓✓ / 📦 Archive: on the note under review, the next random note opens (skipping the one just handled); otherwise only the action runs, and an archived selected note closes the panel
+- Badge (dot mode only): gray for done nodes, otherwise blue for nodes reviewed within the interval; recomputed on every data update and on metadata changes of notes on the graph
+
 ## Context Menu
 
 - Node menu kept short (Ray): no Open in new tab, no batch selection entry (Shift+Enter remains); the 4 maturity levels sit in a Set maturity › submenu that opens on hover, to the left when there is no room on the right

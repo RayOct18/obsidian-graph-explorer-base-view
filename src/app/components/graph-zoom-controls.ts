@@ -7,6 +7,7 @@ export interface ZoomCallbacks {
     onZoomToFit: () => void
     onReset: () => void
     onToggleNodeDisplay: () => void
+    onRandomReview: () => void
 }
 
 /**
@@ -15,6 +16,7 @@ export interface ZoomCallbacks {
 export class GraphZoomControls extends Component {
     private controlsEl: HTMLElement
     private displayBtn: HTMLElement
+    private reviewBtn: HTMLElement
 
     constructor(containerEl: HTMLElement, callbacks: ZoomCallbacks) {
         super()
@@ -42,6 +44,19 @@ export class GraphZoomControls extends Component {
         })
         this.registerDomEvent(this.displayBtn, 'click', callbacks.onToggleNodeDisplay)
         this.setNodeDisplay('dot')
+
+        this.reviewBtn = this.controlsEl.createEl('button', {
+            text: '🔀',
+            cls: 'ge-zoom-controls__btn clickable-icon',
+            attr: { 'aria-label': 'Random note to review', 'title': 'Random note to review' }
+        })
+        this.registerDomEvent(this.reviewBtn, 'click', callbacks.onRandomReview)
+        this.setReviewAvailable(false)
+    }
+
+    /** The review button shows only while the Note Review plugin is on. */
+    setReviewAvailable(available: boolean): void {
+        this.reviewBtn.toggle(available)
     }
 
     /** Shows the mode the button switches to. */

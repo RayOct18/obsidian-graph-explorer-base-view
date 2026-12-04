@@ -64,7 +64,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 ### Minimap, zoom & legend
 
 - Bird's-eye **minimap** with viewport rectangle; click or drag to pan the main graph.
-- Zoom controls: in, out, fit, reset.
+- Zoom controls: in, out, fit, reset, and 🔀 random note review with the Note Review plugin (see docs/usage.md).
 - Toggleable legend that adapts to the current color mode.
 
 ### Context menu

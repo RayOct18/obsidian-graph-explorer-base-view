@@ -208,6 +208,9 @@ export class GraphCanvas extends Component {
      * as a background click one frame later, which must not clear the selection or focus
      */
     private suppressBackgroundClick = false
+    /** Notes reviewed within Note Review's interval, and notes marked done; both get a check badge */
+    private reviewedIds: ReadonlySet<string> = new Set()
+    private doneIds: ReadonlySet<string> = new Set()
     /** When a touch long-press last opened the menu (event.timeStamp clock) */
     private longPressAt: number | null = null
     /** The lift that ends a long press is not a click; clicks before this time are dropped */
@@ -1460,6 +1463,34 @@ export class GraphCanvas extends Component {
             ctx.globalAlpha = 1
         }
 
+        // Reviewed recently: small check badge at bottom-right (green already means explored)
+        const isDone = this.doneIds.has(node.id)
+        if (isDone || this.reviewedIds.has(node.id)) {
+            const r = Math.max(size * 0.32, 2.5 / globalScale)
+            const bx = x + size * 0.75
+            const by = y + size * 0.75
+            ctx.globalAlpha = alpha
+            ctx.beginPath()
+            ctx.arc(bx, by, r, 0, 2 * Math.PI)
+            // Blue: reviewed recently; gray: done, out of the review for good
+            ctx.fillStyle = isDone
+                ? this.isDark
+                    ? 'rgba(148, 163, 184, 0.95)'
+                    : 'rgba(100, 116, 139, 0.95)'
+                : this.isDark
+                  ? 'rgba(56, 189, 248, 0.95)'
+                  : 'rgba(2, 132, 199, 0.95)'
+            ctx.fill()
+            ctx.beginPath()
+            ctx.moveTo(bx - r * 0.45, by)
+            ctx.lineTo(bx - r * 0.1, by + r * 0.35)
+            ctx.lineTo(bx + r * 0.5, by - r * 0.35)
+            ctx.strokeStyle = '#fff'
+            ctx.lineWidth = r * 0.3
+            ctx.stroke()
+            ctx.globalAlpha = 1
+        }
+
         // Graduated indicator (small filled dot at top-right)
         if (node.graduatedNotes.length > 0 && !node.external && !node.frontier) {
             const dotRadius = Math.max(size * 0.2, 2)
@@ -2098,6 +2129,11 @@ export class GraphCanvas extends Component {
                 const by = b.y ?? 0
                 return ax - bx || ay - by
             })
+    }
+
+    setReviewState(reviewed: ReadonlySet<string>, done: ReadonlySet<string>): void {
+        this.reviewedIds = reviewed
+        this.doneIds = done
     }
 
     centerOnNode(node: GraphNode): void {

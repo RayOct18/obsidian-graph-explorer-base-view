@@ -87,6 +87,7 @@ import {
     clampNodeSpacing
 } from '../../types/graph-types'
 import { log } from '../../../utils/log'
+import { getNoteReviewApi, pickReviewNode } from '../../utils/note-review'
 
 /** Names for the palette colors, in `VALUE_PALETTE` order */
 const PALETTE_NAMES = [
@@ -126,6 +127,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private searchQuery = ''
     /** Selected node id; drives revealing its neighbors outside the base */
     private selectedNodeId: string | null = null
+    /** The note the graph's random review last opened; acting on it opens the next one */
+    private reviewingId: string | null = null
     /** HoverParent: the Page preview popover currently owned by this view */
     hoverPopover: HoverPopover | null = null
     private lastHoverLink: string | null = null
@@ -353,7 +356,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onZoomOut: () => this.graphCanvas?.zoomOut(),
             onZoomToFit: () => this.graphCanvas?.zoomToFit(),
             onReset: () => this.graphCanvas?.resetView(),
-            onToggleNodeDisplay: () => this.toggleNodeDisplay()
+            onToggleNodeDisplay: () => this.toggleNodeDisplay(),
+            onRandomReview: () => this.openRandomReview()
         })
         this.addChild(this.zoomControls)
 
@@ -379,7 +383,11 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onClose: () => this.handleBackgroundClick(),
             onNavigateToNode: (nodeId) => this.handleNavigateToNode(nodeId),
             onCompareClose: () => this.saveComparePath(null),
-            onDelete: (file) => void this.deleteNote(file)
+            onDelete: (file) => void this.deleteNote(file),
+            isReviewAvailable: () => getNoteReviewApi(this.app) !== null,
+            onMarkReviewed: (file) => void this.markReviewed(file),
+            onArchive: (file) => void this.archiveNote(file),
+            onMarkDone: (file) => void this.markDone(file)
         })
         this.addChild(this.sidePanel)
 
@@ -413,6 +421,13 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 if (file instanceof TFile && file.path === this.findBaseFile()?.path) {
                     void this.reloadConfigFromFile(file)
                 }
+            })
+        )
+
+        // A review date written to a note shows as its badge once the cache has it
+        this.registerEvent(
+            this.app.metadataCache.on('changed', (file) => {
+                if (this.graphCanvas?.getNode(file.path)) this.refreshReviewState()
             })
         )
 
@@ -817,6 +832,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.graphCanvas?.setSavedPositions(positions)
         this.graphCanvas?.setData(this.currentGraphData)
         this.refreshGroupMembers()
+        this.refreshReviewState()
         // Values of the "color by" property may have changed
         this.updateLegend()
 
@@ -1468,6 +1484,71 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     }
 
     // ── New notes ─────────────────────────────────────────────
+
+    /** Note Review state on the graph: the toolbar button and the reviewed badges. */
+    private refreshReviewState(): void {
+        const api = getNoteReviewApi(this.app)
+        this.zoomControls?.setReviewAvailable(api !== null)
+        const reviewed = new Set<string>()
+        const done = new Set<string>()
+        if (api) {
+            for (const node of this.currentGraphData.nodes) {
+                if (node.frontier || node.external) continue
+                if (api.isDone?.(node.id)) done.add(node.id)
+                else if (api.isRecentlyReviewed(node.id)) reviewed.add(node.id)
+            }
+        }
+        this.graphCanvas?.setReviewState(reviewed, done)
+    }
+
+    /** Selects a random note on this graph that is due for review and shows it in the side panel. */
+    private openRandomReview(skipId: string | null = null): void {
+        const api = getNoteReviewApi(this.app)
+        if (!api) {
+            new Notice('Turn on the note review plugin to review notes')
+            return
+        }
+        const node = pickReviewNode(this.currentGraphData.nodes, (p) => api.isCandidate(p), skipId)
+        if (!node) {
+            new Notice('No note on this graph is due for review')
+            return
+        }
+        this.reviewingId = node.id
+        this.handleNavigateToNode(node.id)
+    }
+
+    private async markReviewed(file: TFile): Promise<void> {
+        const api = getNoteReviewApi(this.app)
+        if (!api) return
+        const reviewing = this.reviewingId === file.path
+        await api.markReviewed(file)
+        if (reviewing) this.openRandomReview(file.path)
+    }
+
+    private async markDone(file: TFile): Promise<void> {
+        const api = getNoteReviewApi(this.app)
+        if (!api?.setDone) {
+            new Notice('Update the note review plugin to mark notes as done')
+            return
+        }
+        const reviewing = this.reviewingId === file.path
+        await api.setDone(file, true)
+        if (reviewing) this.openRandomReview(file.path)
+    }
+
+    private async archiveNote(file: TFile): Promise<void> {
+        const api = getNoteReviewApi(this.app)
+        if (!api) return
+        const from = file.path
+        const reviewing = this.reviewingId === from
+        if (!(await api.archive(file))) return
+        if (reviewing) {
+            this.openRandomReview(from)
+        } else if (this.selectedNodeId === from) {
+            this.closeSidePanel()
+            this.selectNode(null)
+        }
+    }
 
     /** Deletes through Obsidian's confirm dialog (follows the "Confirm file deletion" setting). */
     private async deleteNote(file: TFile): Promise<void> {

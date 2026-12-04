@@ -20,6 +20,12 @@ export interface GraphSidePanelCallbacks {
     /** The lower note was closed with its ✕ */
     onCompareClose?: () => void
     onDelete: (file: TFile) => void
+    /** Note Review actions; the buttons show only while it returns true */
+    isReviewAvailable?: () => boolean
+    onMarkReviewed?: (file: TFile) => void
+    onArchive?: (file: TFile) => void
+    /** Present when Note Review supports done notes */
+    onMarkDone?: (file: TFile) => void
 }
 
 /**
@@ -367,6 +373,37 @@ export class GraphSidePanel extends Component {
             })
             if (editing) editBtn.addClass('ge-side-panel__edit-btn--active')
             this.registerDomEvent(editBtn, 'click', () => this.toggleMode())
+        }
+
+        if (editFile instanceof TFile && this.callbacks.isReviewAvailable?.()) {
+            const reviewedBtn = actionsEl.createEl('button', {
+                cls: 'ge-side-panel__edit-btn',
+                attr: {
+                    'aria-label': 'Mark as reviewed today',
+                    'title': 'Mark as reviewed today'
+                }
+            })
+            reviewedBtn.textContent = 'Reviewed \u2713'
+            this.registerDomEvent(reviewedBtn, 'click', () =>
+                this.callbacks.onMarkReviewed?.(editFile)
+            )
+            if (this.callbacks.onMarkDone) {
+                const doneBtn = actionsEl.createEl('button', {
+                    cls: 'ge-side-panel__edit-btn',
+                    attr: {
+                        'aria-label': 'Done: keep the note but stop reviewing it',
+                        'title': 'Done: keep the note but stop reviewing it'
+                    }
+                })
+                doneBtn.textContent = 'Done \u2713\u2713'
+                this.registerDomEvent(doneBtn, 'click', () => this.callbacks.onMarkDone?.(editFile))
+            }
+            const archiveBtn = actionsEl.createEl('button', {
+                text: '\u{1F4E6} Archive',
+                cls: 'ge-side-panel__edit-btn',
+                attr: { 'aria-label': 'Move to archive folder', 'title': 'Move to archive folder' }
+            })
+            this.registerDomEvent(archiveBtn, 'click', () => this.callbacks.onArchive?.(editFile))
         }
 
         if (editFile instanceof TFile) {
