@@ -1,4 +1,6 @@
-import { Component } from 'obsidian'
+import { Component, Platform } from 'obsidian'
+import { isMacContextClick } from '../utils/context-click'
+import { LongPress } from '../utils/long-press'
 import { DEFAULT_SETTINGS } from '../types/plugin-settings.intf'
 import ForceGraph from 'force-graph'
 import type {
@@ -206,6 +208,10 @@ export class GraphCanvas extends Component {
      * as a background click one frame later, which must not clear the selection or focus
      */
     private suppressBackgroundClick = false
+    /** When a touch long-press last opened the menu (event.timeStamp clock) */
+    private longPressAt: number | null = null
+    /** The lift that ends a long press is not a click; clicks before this time are dropped */
+    private ignoreClicksUntil = 0
     /** Colors per value of the "color by" property, with counts (for the legend) */
     private valueColorEntries: ValueColorEntry[] = []
     private sizeMin = 0
@@ -298,21 +304,9 @@ export class GraphCanvas extends Component {
                 this.paintLabels(ctx, globalScale)
                 this.callbacks.onFrame?.()
             })
-            .onNodeRightClick((node: GraphNode, event: MouseEvent) => {
-                event.preventDefault()
-                this.callbacks.onNodeRightClick(node, event)
-            })
-            .onBackgroundRightClick((event: MouseEvent) => {
-                event.preventDefault()
-                if (!this.graph) return
-                const rect = this.canvasContainerEl.getBoundingClientRect()
-                const position = this.graph.screen2GraphCoords(
-                    event.clientX - rect.left,
-                    event.clientY - rect.top
-                )
-                this.callbacks.onBackgroundRightClick?.(event, position)
-            })
             .onBackgroundClick((event: MouseEvent) => {
+                if (isMacContextClick(event, Platform.isMacOS) || this.consumeLongPressLift())
+                    return
                 // The node may have moved away between the two clicks of a
                 // double-click; that second click must not deselect it
                 if (this.suppressBackgroundClick) {
@@ -710,13 +704,65 @@ export class GraphCanvas extends Component {
             return this.graph.screen2GraphCoords(e.clientX - rect.left, e.clientY - rect.top)
         }
 
+        // force-graph reports right-clicks only for pointerup with button 2, which
+        // a Mac trackpad's two-finger click or Ctrl+click does not send
+        const openContextMenu = (e: MouseEvent): void => {
+            if (this.hoveredNode) {
+                this.callbacks.onNodeRightClick(this.hoveredNode, e)
+                return
+            }
+            const point = toGraph(e)
+            if (point) this.callbacks.onBackgroundRightClick?.(e, point)
+        }
+        this.registerDomEvent(el, 'contextmenu', (e) => {
+            e.preventDefault()
+            // Android also fires contextmenu for the long press handled below
+            if (this.longPressAt !== null && e.timeStamp - this.longPressAt < 1000) return
+            openContextMenu(e)
+        })
+
+        const longPress = new LongPress((x, y) => {
+            const event = new MouseEvent('contextmenu', { clientX: x, clientY: y })
+            this.longPressAt = event.timeStamp
+            openContextMenu(event)
+        })
+        const isTouch = (e: PointerEvent): boolean => e.pointerType === 'touch'
+        this.registerDomEvent(el, 'pointerdown', (e) => {
+            if (isTouch(e)) longPress.down(e.pointerId, e.clientX, e.clientY)
+        })
+        this.registerDomEvent(el, 'pointermove', (e) => {
+            if (isTouch(e)) longPress.move(e.pointerId, e.clientX, e.clientY)
+        })
+        const lift = (e: PointerEvent): void => {
+            if (!isTouch(e)) return
+            longPress.up(e.pointerId)
+            if (this.longPressAt === null) return
+            this.longPressAt = null
+            this.ignoreClicksUntil = performance.now() + 500
+        }
+        this.registerDomEvent(el.win, 'pointerup', lift)
+        this.registerDomEvent(el.win, 'pointercancel', lift)
+        // The finger lifting after a long press would close the menu it opened
+        this.registerDomEvent(
+            el.win,
+            'click',
+            (e) => {
+                // Taps on the menu itself (outside the canvas) still count
+                if (performance.now() >= this.ignoreClicksUntil) return
+                if (!(e.target instanceof Node) || !el.contains(e.target)) return
+                e.stopImmediatePropagation()
+            },
+            { capture: true }
+        )
+
         this.registerDomEvent(
             el,
             'mousedown',
             (e) => {
                 // A drag (no click reported) leaves the flag set; a new press starts over
                 this.suppressBackgroundClick = false
-                if (e.button !== 0 || this.hoveredNode) return
+                if (e.button !== 0 || isMacContextClick(e, Platform.isMacOS) || this.hoveredNode)
+                    return
                 const point = toGraph(e)
                 if (!point) return
                 const group = this.groupAt(point)
@@ -1206,7 +1252,13 @@ export class GraphCanvas extends Component {
         return this.lastClickNodeId != null && event.timeStamp - this.lastClickTime < 500
     }
 
+    /** True for force-graph's click on the lift that ends a long press */
+    private consumeLongPressLift(): boolean {
+        return performance.now() < this.ignoreClicksUntil
+    }
+
     private handleNodeClick(node: GraphNode, event: MouseEvent): void {
+        if (isMacContextClick(event, Platform.isMacOS) || this.consumeLongPressLift()) return
         // Second click of a double-click (force-graph pointer events carry no
         // click count): the dblclick event handles it
         if (this.isSecondClick(event) && this.lastClickNodeId === node.id) return

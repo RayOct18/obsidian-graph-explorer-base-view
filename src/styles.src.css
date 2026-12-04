@@ -54,6 +54,10 @@
 }
 
 .ge-canvas-container {
+    /* A long press opens the graph's own menu, not iOS's callout or text selection */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     @apply w-full h-full;
 }
 

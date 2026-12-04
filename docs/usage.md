@@ -31,6 +31,8 @@ nav_order: 2
 | Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                       |
 | Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                                |
 
+On a Mac trackpad, right-click is a two-finger click (or Ctrl+click). On a phone or tablet, long-press (about half a second, without moving) instead. Both open the same menus.
+
 ### Keyboard
 
 | Key             | Effect                                                |
