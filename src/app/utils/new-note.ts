@@ -27,7 +27,7 @@ function collectInFolder(node: unknown, out: Set<string>): void {
 /**
  * Folder for notes created from a base: its `newNoteFolder` key, else the folder of
  * its only `file.inFolder()` filter (base-wide filters first, then all views').
- * Same rule as Ray's base-new-note-folder vault plugin, so both put notes in one place.
+ * Also used for notes made with any base's New button (services/base-new-note-folder).
  */
 export function newNoteFolderFromBase(config: unknown): string | null {
     if (!isRecord(config)) return null

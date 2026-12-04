@@ -8,6 +8,7 @@ import { getGraphExplorerViewOptions } from './views/graph-explorer/graph-explor
 import { GRAPH_EXPLORER_VIEW_TYPE } from './views/graph-explorer/graph-explorer.constants'
 import { clampNodeSpacing } from './types/graph-types'
 import { log } from '../utils/log'
+import { registerBaseNewNoteFolder } from './services/base-new-note-folder'
 import { produce } from 'immer'
 import type { Draft } from 'immer'
 
@@ -21,6 +22,7 @@ export class GraphExplorerPlugin extends Plugin {
         log('Initializing', 'debug')
         await this.loadSettings()
         this.registerViews()
+        registerBaseNewNoteFolder(this)
         // Ctrl/Cmd + hover on a node shows Obsidian's page preview
         this.registerHoverLinkSource(GRAPH_EXPLORER_VIEW_TYPE, {
             display: 'Graph Explorer',

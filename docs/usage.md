@@ -80,6 +80,7 @@ Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** i
 - Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it in the side panel.
 - Select a note and click the **+** under it, or right-click a node → **New linked note**: same, and adds a link to the new note on a new line at the end of the clicked note.
 - Folder: the base file's `newNoteFolder` key, else the folder of its only `file.inFolder("…")` filter, else Obsidian's default location for new notes. A base embedded in a note uses the default location.
+- The same folder rule applies to the **New** button of any base (tables, cards and other views too): the new note is moved into the base's folder right after it is created.
 - A note the base filters out is created but does not appear in the graph.
 
 To compare two notes, right-click another node → **Open below in side panel**: it opens with its own editor in the lower half of the panel. Drag the bar between them to change the split; ✕ on the lower note closes it. The lower note is remembered with the panel. Clicking a node switches the note that last had the cursor (marked with an accent bar on its header), so click into the lower note first to switch it.

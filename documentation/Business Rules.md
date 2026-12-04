@@ -82,7 +82,8 @@ When a new business rule is mentioned:
 ## New Notes
 
 - Right-click background → New note (pinned at the click point); right-click node → New linked note; the selected node shows a + button under its dot / title box that does the same (hidden for frontier nodes and nodes open as cards) (link appended on a new line at the end of the clicked note, via `generateMarkdownLink`, so Obsidian's link format settings apply). Frontier nodes get no New linked note
-- Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location. Same rule as Ray's base-new-note-folder vault plugin, so both agree
+- Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location
+- Notes made with any base's own New button (any view type, not only Graph Explorer) follow the same folder rule (`services/base-new-note-folder.ts`, merged in from Ray's separate base-new-note-folder plugin, which must be turned off so a note is not moved twice): a Markdown note Obsidian creates in its default new-note folder within 3 s of a pointer-down inside a base tab is moved to that base's folder, if the folder exists (numbered name when taken). Only base tabs (`.base` files) count, not bases embedded in notes. The 3 s window keeps notes from Sync or other plugins in place
 - Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
 - The new note is selected and opened in the side panel once Bases includes it in the graph
 
