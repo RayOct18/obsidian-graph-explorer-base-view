@@ -41,6 +41,7 @@ void mock.module('obsidian', () => ({
     AbstractInputSuggest: class AbstractInputSuggest {},
     SearchComponent: class SearchComponent {},
     debounce: (fn: (...args: unknown[]) => unknown) => fn,
+    normalizePath: (p: string) => p.replace(/\/+/g, '/').replace(/^\/|\/$/g, ''),
     Platform: { isMacOS: false, isMobile: false, isPhone: false, isDesktop: true },
     setIcon: () => {}
 }))

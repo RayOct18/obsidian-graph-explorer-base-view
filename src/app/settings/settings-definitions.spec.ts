@@ -62,7 +62,13 @@ describe('setting definitions', () => {
                 ['showExternalNodesDefault', 'toggle'],
                 ['defaultExploredFilter', 'dropdown'],
                 ['defaultEdgeSource', 'dropdown'],
-                ['nodeSpacing', 'slider']
+                ['nodeSpacing', 'slider'],
+                ['reviewedPropertyName', 'text'],
+                ['reviewDonePropertyName', 'text'],
+                ['reviewIntervalDays', 'number'],
+                ['reviewArchiveFolder', 'folder'],
+                ['reviewIncludedFolders', 'textarea'],
+                ['reviewExcludedFolders', 'textarea']
             ].sort()
         )
     })

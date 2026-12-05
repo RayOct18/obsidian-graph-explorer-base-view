@@ -20,12 +20,11 @@ export interface GraphSidePanelCallbacks {
     /** The lower note was closed with its ✕ */
     onCompareClose?: () => void
     onDelete: (file: TFile) => void
-    /** Note Review actions; the buttons show only while it returns true */
-    isReviewAvailable?: () => boolean
-    onMarkReviewed?: (file: TFile) => void
-    onArchive?: (file: TFile) => void
-    /** Present when Note Review supports done notes */
-    onMarkDone?: (file: TFile) => void
+    onMarkReviewed: (file: TFile) => void
+    onArchive: (file: TFile) => void
+    onMarkDone: (file: TFile) => void
+    /** Jumps to another random note due for review, skipping `currentId` */
+    onRandomReview: (currentId: string) => void
 }
 
 /**
@@ -236,6 +235,15 @@ export class GraphSidePanel extends Component {
 
         const file = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
         const noteFile = file instanceof TFile ? file : null
+        const randomBtn = titleRow.createEl('button', {
+            cls: 'ge-side-panel__close clickable-icon',
+            attr: {
+                'aria-label': 'Next random note to review',
+                'title': 'Next random note to review'
+            }
+        })
+        randomBtn.textContent = '\u{1F500}'
+        this.registerDomEvent(randomBtn, 'click', () => this.callbacks.onRandomReview(node.id))
         if (noteFile) {
             const moreBtn = titleRow.createEl('button', {
                 cls: 'ge-side-panel__close clickable-icon',
@@ -363,7 +371,7 @@ export class GraphSidePanel extends Component {
             this.registerDomEvent(editBtn, 'click', () => this.toggleMode())
         }
 
-        if (noteFile && this.callbacks.isReviewAvailable?.()) {
+        if (noteFile) {
             const reviewEl = actionsEl.createDiv({ cls: 'ge-side-panel__review' })
             const reviewedBtn = reviewEl.createEl('button', {
                 cls: 'ge-side-panel__edit-btn',
@@ -374,25 +382,23 @@ export class GraphSidePanel extends Component {
             })
             reviewedBtn.textContent = 'Reviewed \u2713'
             this.registerDomEvent(reviewedBtn, 'click', () =>
-                this.callbacks.onMarkReviewed?.(noteFile)
+                this.callbacks.onMarkReviewed(noteFile)
             )
-            if (this.callbacks.onMarkDone) {
-                const doneBtn = reviewEl.createEl('button', {
-                    cls: 'ge-side-panel__edit-btn',
-                    attr: {
-                        'aria-label': 'Done: keep the note but stop reviewing it',
-                        'title': 'Done: keep the note but stop reviewing it'
-                    }
-                })
-                doneBtn.textContent = 'Done \u2713\u2713'
-                this.registerDomEvent(doneBtn, 'click', () => this.callbacks.onMarkDone?.(noteFile))
-            }
+            const doneBtn = reviewEl.createEl('button', {
+                cls: 'ge-side-panel__edit-btn',
+                attr: {
+                    'aria-label': 'Done: keep the note but stop reviewing it',
+                    'title': 'Done: keep the note but stop reviewing it'
+                }
+            })
+            doneBtn.textContent = 'Done \u2713\u2713'
+            this.registerDomEvent(doneBtn, 'click', () => this.callbacks.onMarkDone(noteFile))
             const archiveBtn = reviewEl.createEl('button', {
                 text: '\u{1F4E6} Archive',
                 cls: 'ge-side-panel__edit-btn',
                 attr: { 'aria-label': 'Move to archive folder', 'title': 'Move to archive folder' }
             })
-            this.registerDomEvent(archiveBtn, 'click', () => this.callbacks.onArchive?.(noteFile))
+            this.registerDomEvent(archiveBtn, 'click', () => this.callbacks.onArchive(noteFile))
         }
     }
 

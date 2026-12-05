@@ -9,12 +9,15 @@ import { GRAPH_EXPLORER_VIEW_TYPE } from './views/graph-explorer/graph-explorer.
 import { clampNodeSpacing } from './types/graph-types'
 import { log } from '../utils/log'
 import { registerBaseNewNoteFolder } from './services/base-new-note-folder'
+import { NoteReview } from './services/note-review'
+import { readReviewSettings } from './utils/note-review'
 import { produce } from 'immer'
 import type { Draft } from 'immer'
 
 export class GraphExplorerPlugin extends Plugin {
     // 1.13.0 added `settings?: unknown` on Plugin; we narrow it to our concrete type
     override settings: PluginSettings = produce(createDefaultSettings(), () => {})
+    readonly noteReview = new NoteReview(this)
 
     override async onload(): Promise<void> {
         // Must run before anything can call saveData (fresh-install detection)
@@ -23,6 +26,7 @@ export class GraphExplorerPlugin extends Plugin {
         await this.loadSettings()
         this.registerViews()
         registerBaseNewNoteFolder(this)
+        this.noteReview.register()
         // Ctrl/Cmd + hover on a node shows Obsidian's page preview
         this.registerHoverLinkSource(GRAPH_EXPLORER_VIEW_TYPE, {
             display: 'Graph Explorer',
@@ -32,6 +36,7 @@ export class GraphExplorerPlugin extends Plugin {
     }
 
     override onunload(): void {
+        this.noteReview.unload()
         log('Unloading', 'debug')
     }
 
@@ -55,8 +60,11 @@ export class GraphExplorerPlugin extends Plugin {
         log('Loading settings', 'debug')
         const loadedSettings = (await this.loadData()) as PluginSettings | null
 
+        // After the saved settings are applied: the import saves the whole object
+        const needsReviewImport = !loadedSettings || !('reviewIntervalDays' in loadedSettings)
         if (!loadedSettings) {
             log('Using default settings', 'debug')
+            await this.importNoteReviewSettings()
             return
         }
 
@@ -94,9 +102,33 @@ export class GraphExplorerPlugin extends Plugin {
             if (typeof loadedSettings.graduatedNotesPropertyName === 'string') {
                 draft.graduatedNotesPropertyName = loadedSettings.graduatedNotesPropertyName
             }
+            Object.assign(draft, readReviewSettings(loadedSettings))
         })
 
         log('Settings loaded', 'debug', loadedSettings)
+        if (needsReviewImport) await this.importNoteReviewSettings()
+    }
+
+    /**
+     * Review settings came from the standalone Note Review plugin's data.json
+     * before it was merged in; read them once so its folder lists carry over.
+     */
+    private async importNoteReviewSettings(): Promise<void> {
+        try {
+            const path = `${this.app.vault.configDir}/plugins/note-review/data.json`
+            if (!(await this.app.vault.adapter.exists(path))) return
+            const legacy = readReviewSettings(
+                JSON.parse(await this.app.vault.adapter.read(path)),
+                true
+            )
+            this.settings = produce(this.settings, (draft) => {
+                Object.assign(draft, legacy)
+            })
+            await this.saveSettings()
+            log('Imported Note Review settings', 'debug', legacy)
+        } catch (error) {
+            log('Could not import Note Review settings', 'warn', error)
+        }
     }
 
     /** Serializes settings writes; see updateSettings. */

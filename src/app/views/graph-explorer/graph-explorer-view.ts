@@ -87,7 +87,7 @@ import {
     clampNodeSpacing
 } from '../../types/graph-types'
 import { log } from '../../../utils/log'
-import { getNoteReviewApi, pickReviewNode } from '../../utils/note-review'
+import { pickReviewNode } from '../../utils/note-review'
 
 /** Names for the palette colors, in `VALUE_PALETTE` order */
 const PALETTE_NAMES = [
@@ -384,10 +384,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onNavigateToNode: (nodeId) => this.handleNavigateToNode(nodeId),
             onCompareClose: () => this.saveComparePath(null),
             onDelete: (file) => void this.deleteNote(file),
-            isReviewAvailable: () => getNoteReviewApi(this.app) !== null,
             onMarkReviewed: (file) => void this.markReviewed(file),
             onArchive: (file) => void this.archiveNote(file),
-            onMarkDone: (file) => void this.markDone(file)
+            onMarkDone: (file) => void this.markDone(file),
+            onRandomReview: (currentId) => this.openRandomReview(currentId)
         })
         this.addChild(this.sidePanel)
 
@@ -1485,30 +1485,27 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
     // ── New notes ─────────────────────────────────────────────
 
-    /** Note Review state on the graph: the toolbar button and the reviewed badges. */
+    /** Review state on the graph: the reviewed and done badges. */
     private refreshReviewState(): void {
-        const api = getNoteReviewApi(this.app)
-        this.zoomControls?.setReviewAvailable(api !== null)
+        const review = this.plugin.noteReview
         const reviewed = new Set<string>()
         const done = new Set<string>()
-        if (api) {
-            for (const node of this.currentGraphData.nodes) {
-                if (node.frontier || node.external) continue
-                if (api.isDone?.(node.id)) done.add(node.id)
-                else if (api.isRecentlyReviewed(node.id)) reviewed.add(node.id)
-            }
+        for (const node of this.currentGraphData.nodes) {
+            if (node.frontier || node.external) continue
+            if (review.isDone(node.id)) done.add(node.id)
+            else if (review.isRecentlyReviewed(node.id)) reviewed.add(node.id)
         }
         this.graphCanvas?.setReviewState(reviewed, done)
     }
 
     /** Selects a random note on this graph that is due for review and shows it in the side panel. */
     private openRandomReview(skipId: string | null = null): void {
-        const api = getNoteReviewApi(this.app)
-        if (!api) {
-            new Notice('Turn on the note review plugin to review notes')
-            return
-        }
-        const node = pickReviewNode(this.currentGraphData.nodes, (p) => api.isCandidate(p), skipId)
+        const review = this.plugin.noteReview
+        const node = pickReviewNode(
+            this.currentGraphData.nodes,
+            (p) => review.isCandidate(p),
+            skipId
+        )
         if (!node) {
             new Notice('No note on this graph is due for review')
             return
@@ -1518,30 +1515,21 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     }
 
     private async markReviewed(file: TFile): Promise<void> {
-        const api = getNoteReviewApi(this.app)
-        if (!api) return
         const reviewing = this.reviewingId === file.path
-        await api.markReviewed(file)
+        await this.plugin.noteReview.markReviewed(file)
         if (reviewing) this.openRandomReview(file.path)
     }
 
     private async markDone(file: TFile): Promise<void> {
-        const api = getNoteReviewApi(this.app)
-        if (!api?.setDone) {
-            new Notice('Update the note review plugin to mark notes as done')
-            return
-        }
         const reviewing = this.reviewingId === file.path
-        await api.setDone(file, true)
+        await this.plugin.noteReview.setDone(file, true)
         if (reviewing) this.openRandomReview(file.path)
     }
 
     private async archiveNote(file: TFile): Promise<void> {
-        const api = getNoteReviewApi(this.app)
-        if (!api) return
         const from = file.path
         const reviewing = this.reviewingId === from
-        if (!(await api.archive(file))) return
+        if (!(await this.plugin.noteReview.archive(file))) return
         if (reviewing) {
             this.openRandomReview(from)
         } else if (this.selectedNodeId === from) {

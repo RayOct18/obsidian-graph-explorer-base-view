@@ -98,8 +98,9 @@ When a new business rule is mentioned:
 
 ## Side Panel Header
 
-- Rows: title with ⋯ and ✕; the note's folder (click copies the vault-relative path, with a notice); badges (explored and maturity shown as badges when set); Edit/Preview, with the Note Review buttons pushed to the right. Real files only for ⋯, folder and Edit, not frontier
+- Rows: title with 🔀, ⋯ and ✕; the note's folder (click copies the vault-relative path, with a notice); badges (explored and maturity shown as badges when set); Edit/Preview, with the review buttons pushed to the right. Real files only for ⋯, folder and Edit, not frontier
 - ⋯ menu (Obsidian `Menu`): Mark as explored / unexplored and Maturity (checked level) for non-external notes, then Delete note. These were buttons until 2026-12-05; Ray uses neither maturity (no note has it) nor explored outside a few task notes, so they moved out of the row. Right-click on the node still has them
+- 🔀 in the title row does what the toolbar's 🔀 does (a random note on this graph due for review), skipping the note shown, without marking it. Added because the full-screen panel on a phone hides the toolbar
 - On a phone (Obsidian's `is-phone` body class) the panel covers the whole view instead of sitting beside the graph, and the resize handle is hidden: at half the screen the note was too narrow to read. ✕ returns to the graph. Tablets keep the side-by-side layout
 - On a phone the panel opens in Preview, not Edit, and mounting the editor never leaves it focused: the focused editor opened the keyboard over the note as soon as a node was tapped. The keyboard appears only when the text is tapped
 
@@ -136,9 +137,13 @@ When a new business rule is mentioned:
 
 ## Note Review
 
-- Uses the Note Review plugin's `api` (version 1: `isCandidate`, `isRecentlyReviewed`, `markReviewed`, `archive`) through `app.plugins.getPlugin('note-review')`; all rules (folders, archive folder, interval, property) stay in Note Review. Without it (off, or no matching api) the 🔀 button and the side panel buttons are hidden and no badges are drawn
+- Built in since 2026-12-05; until then it was the separate Note Review plugin (`note-review`), reached through its `api`. Ray asked to merge it once the graph had become the main place to review. Rules live in this plugin's settings (Note review group): reviewed property, done property, interval in days, archive folder, included and excluded folders
+- Candidate: inside an included folder (none set = whole vault), outside the excluded folders and the archive folder, not done (`<done property>: done`, case and spaces ignored), and the latest `reviewed` date (`YYYY-MM-DD…`, or a list) at least the interval ago, or none
+- Settings carry over once: when this plugin's saved data has no review settings, `.obsidian/plugins/note-review/data.json` is read (old keys mapped) and saved here. Malformed values keep the defaults
+- Outside the graph, kept from the old plugin with the same command ids under this plugin's id (hotkeys were moved): ribbon and command Open random note to review (whole vault, current tab); commands Mark reviewed / Done / Resume / Move to archive folder, each with an "and open next" variant except Resume; note header buttons 📦 / ✓✓ / 📅✓, which open the next note only on the note the random review opened; file menu Mark reviewed, Mark as done ↔ Resume reviewing, Move to archive (hidden inside the archive)
+- Archive: creates the folder when missing, keeps the file name and numbers it (`name 1.md`) when taken; a note already there is left with a notice
 - 🔀 picks uniformly among this graph's nodes that are candidates, never frontier or external nodes; it selects the node, centers on it and opens the side panel, and remembers it as the note under review
-- Done (Note Review's optional `isDone` / `setDone`): the side panel's Done ✓✓ marks the note done; done notes are never candidates. The button shows only when Note Review has `setDone`
+- Done: the side panel's Done ✓✓ marks the note done; done notes are never candidates
 - Side panel Reviewed ✓ / Done ✓✓ / 📦 Archive: on the note under review, the next random note opens (skipping the one just handled); otherwise only the action runs, and an archived selected note closes the panel
 - Badge (dot mode only): gray for done nodes, otherwise blue for nodes reviewed within the interval; recomputed on every data update and on metadata changes of notes on the graph
 

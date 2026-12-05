@@ -71,7 +71,7 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 
 ## Side panel
 
-The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are **✎ Edit / Preview** and, with Note Review on, the review buttons. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
+The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are **✎ Edit / Preview** and the review buttons. **🔀** skips to another random note due for review without marking this one. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
 
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
 
@@ -183,13 +183,21 @@ Saved positions are keyed by file path. If a note is renamed, moved, or deleted,
 
 ## Note review
 
-With the [Note Review](https://github.com/RayOct18/obsidian-note-review) plugin turned on, the graph can walk you through notes due for review:
+The graph can walk you through notes due for review:
 
-- **🔀** in the zoom controls picks a random note on this graph that Note Review would offer (its folders, archive folder and review interval apply), selects it, moves the camera to it and opens it in the side panel.
-- In the side panel, **Reviewed ✓** writes today's date to the note, **Done ✓✓** keeps the note where it is but takes it out of the review for good, and **📦 Archive** moves it to Note Review's archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
+- **🔀** in the zoom controls picks a random note on this graph that is due for review, selects it, moves the camera to it and opens it in the side panel.
+- In the side panel, **Reviewed ✓** writes today's date to the note, **Done ✓✓** keeps the note where it is but takes it out of the review for good, and **📦 Archive** moves it to the archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
 - Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
 
-Without Note Review these controls are hidden.
+Which notes are due is set in **Settings → Graph Explorer → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.
+
+Review also works outside the graph:
+
+- **Open random note to review** (ribbon 🔀 and command) opens a due note from the whole vault.
+- Commands to mark the current note reviewed, done, resumed or archived, each with an "and open next" variant.
+- Buttons at the top right of every note (📦 archive, ✓✓ done, 📅✓ reviewed) and the same actions in a note's file menu. On a note the random review opened, the header buttons also open the next one.
+
+This replaces the separate Note Review plugin; its settings are imported the first time.
 
 ## Frontier nodes
 

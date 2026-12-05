@@ -94,6 +94,12 @@ Built-in presets: `wiki-explorer`, `exploration-progress`, `role-overview`, `mat
 - Array of strings (permanent note names)
 - Visual encoding: purple dot at top-right of node
 
+## Review Properties
+
+- `reviewed` (setting `reviewedPropertyName`): `YYYY-MM-DD` of the last review, written by Mark reviewed; a list is read with the latest date winning
+- `review: done` (setting `reviewDonePropertyName`): the note stays in place and is never reviewed again; Resume removes it
+- The archive folder (setting `reviewArchiveFolder`, default `Archive`) holds notes moved out; they are never reviewed
+
 ## Node Position Persistence
 
 - Positions saved as `{ x, y }` keyed by file path in the view's config

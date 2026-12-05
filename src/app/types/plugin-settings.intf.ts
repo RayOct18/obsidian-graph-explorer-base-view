@@ -21,6 +21,17 @@ export interface PluginSettings {
     maturityPropertyName: string
     /** Frontmatter property name used to read graduated notes list */
     graduatedNotesPropertyName: string
+    /** Review: frontmatter property holding the review date */
+    reviewedPropertyName: string
+    /** Review: `<property>: done` keeps a note in place but never reviewed again */
+    reviewDonePropertyName: string
+    /** Review: notes reviewed fewer days ago are skipped */
+    reviewIntervalDays: number
+    /** Review: where "Move to archive" puts notes; never reviewed */
+    reviewArchiveFolder: string
+    /** Review: folders the random review picks from; empty = whole vault */
+    reviewIncludedFolders: string[]
+    reviewExcludedFolders: string[]
 }
 
 /**
@@ -45,7 +56,17 @@ export function createDefaultSettings(): PluginSettings {
         defaultPreset: '',
         nodeSpacing: 200,
         maturityPropertyName: 'maturity',
-        graduatedNotesPropertyName: 'graduated_notes'
+        graduatedNotesPropertyName: 'graduated_notes',
+        reviewedPropertyName: 'reviewed',
+        reviewDonePropertyName: 'review',
+        reviewIntervalDays: 7,
+        reviewArchiveFolder: 'Archive',
+        reviewIncludedFolders: ['Knowledge', 'Fleeting', 'Journal', 'Inbox'],
+        reviewExcludedFolders: [
+            'Journal/Archive',
+            'English/Tutor/Transcript',
+            'Work/Wistron/KnowledgeBase/Tasks'
+        ]
     }
 }
 

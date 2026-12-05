@@ -4,6 +4,7 @@ import type { GraphExplorerPlugin } from '../plugin'
 import { BUY_ME_A_COFFEE_BADGE_DATA_URL } from '../assets/buy-me-a-coffee'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../types/graph-types'
 import { renderSupportSection } from '../ui/support-links'
+import { parseFolderLines } from '../utils/note-review'
 
 /** Dropdown option sets, shared between the definitions and validation. */
 const COLOR_BY_OPTIONS: Record<string, string> = {
@@ -146,6 +147,59 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                 ]
             },
             {
+                type: 'group',
+                heading: 'Note review',
+                items: [
+                    {
+                        name: 'Reviewed property',
+                        desc: 'Frontmatter property that holds the review date.',
+                        control: {
+                            type: 'text',
+                            key: 'reviewedPropertyName',
+                            placeholder: 'reviewed'
+                        }
+                    },
+                    {
+                        name: 'Done property',
+                        desc: '"Mark as done" writes this property with the value "done"; such notes stay in place and are never picked.',
+                        control: {
+                            type: 'text',
+                            key: 'reviewDonePropertyName',
+                            placeholder: 'review'
+                        }
+                    },
+                    {
+                        name: 'Review interval (days)',
+                        desc: 'Notes reviewed fewer days ago than this are skipped by the random review.',
+                        control: {
+                            type: 'number',
+                            key: 'reviewIntervalDays',
+                            min: 0,
+                            placeholder: '7'
+                        }
+                    },
+                    {
+                        name: 'Archive folder',
+                        desc: 'Where "Move to archive" puts notes. Created when missing; never picked by the random review.',
+                        control: {
+                            type: 'folder',
+                            key: 'reviewArchiveFolder',
+                            placeholder: 'Archive'
+                        }
+                    },
+                    {
+                        name: 'Included folders',
+                        desc: 'One folder per line, subfolders included. Empty means the whole vault.',
+                        control: { type: 'textarea', key: 'reviewIncludedFolders', rows: 5 }
+                    },
+                    {
+                        name: 'Excluded folders',
+                        desc: 'One folder per line, subfolders included.',
+                        control: { type: 'textarea', key: 'reviewExcludedFolders', rows: 5 }
+                    }
+                ]
+            },
+            {
                 name: 'Follow me on X',
                 desc: 'Sébastien Dubois (@dSebastien)',
                 searchable: false,
@@ -218,6 +272,18 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                 return this.plugin.settings.defaultEdgeSource
             case 'nodeSpacing':
                 return this.plugin.settings.nodeSpacing
+            case 'reviewedPropertyName':
+                return this.plugin.settings.reviewedPropertyName
+            case 'reviewDonePropertyName':
+                return this.plugin.settings.reviewDonePropertyName
+            case 'reviewIntervalDays':
+                return this.plugin.settings.reviewIntervalDays
+            case 'reviewArchiveFolder':
+                return this.plugin.settings.reviewArchiveFolder
+            case 'reviewIncludedFolders':
+                return this.plugin.settings.reviewIncludedFolders.join('\n')
+            case 'reviewExcludedFolders':
+                return this.plugin.settings.reviewExcludedFolders.join('\n')
             default:
                 return undefined
         }
@@ -308,6 +374,50 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                 }
                 await this.write((d) => {
                     d.nodeSpacing = value
+                })
+                return
+            }
+            case 'reviewedPropertyName': {
+                const next = this.expectString(key, value).trim() || 'reviewed'
+                await this.write((d) => {
+                    d.reviewedPropertyName = next
+                })
+                return
+            }
+            case 'reviewDonePropertyName': {
+                const next = this.expectString(key, value).trim() || 'review'
+                await this.write((d) => {
+                    d.reviewDonePropertyName = next
+                })
+                return
+            }
+            case 'reviewIntervalDays': {
+                if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+                    throw new Error(`Setting "${key}" expects a whole number of days, 0 or more.`)
+                }
+                await this.write((d) => {
+                    d.reviewIntervalDays = value
+                })
+                return
+            }
+            case 'reviewArchiveFolder': {
+                const next = this.expectString(key, value).trim() || 'Archive'
+                await this.write((d) => {
+                    d.reviewArchiveFolder = next
+                })
+                return
+            }
+            case 'reviewIncludedFolders': {
+                const next = parseFolderLines(this.expectString(key, value))
+                await this.write((d) => {
+                    d.reviewIncludedFolders = next
+                })
+                return
+            }
+            case 'reviewExcludedFolders': {
+                const next = parseFolderLines(this.expectString(key, value))
+                await this.write((d) => {
+                    d.reviewExcludedFolders = next
                 })
                 return
             }
