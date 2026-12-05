@@ -196,12 +196,13 @@ body.ge-resizing-row {
     background-color: var(--background-secondary);
 }
 
+/* The title takes the free space so the buttons sit together on the right */
 .ge-side-panel__title-row {
-    @apply flex items-center justify-between gap-2;
+    @apply flex items-center gap-1;
 }
 
 .ge-side-panel__title {
-    @apply flex items-center gap-1 min-w-0;
+    @apply flex flex-1 items-center gap-1 min-w-0;
     overflow: hidden;
 }
 
@@ -344,7 +345,7 @@ body.ge-resizing-row {
 }
 
 .ge-side-panel__edit-btn {
-    @apply text-xs px-2 py-1 rounded cursor-pointer;
+    @apply inline-flex items-center gap-1 text-xs px-2 py-1 rounded cursor-pointer;
     border: 1px solid var(--background-modifier-border);
     background-color: var(--interactive-normal);
     color: var(--text-muted);
@@ -1187,4 +1188,19 @@ body.ge-card-dragging * {
     .graph-explorer-base-view-fork-whats-new-links
     .setting-item-description {
     @apply pr-3;
+}
+
+/* Lucide icons in buttons: sized to the text around them */
+.ge-icon {
+    @apply inline-flex items-center;
+}
+
+.ge-icon svg {
+    width: var(--icon-s, 16px);
+    height: var(--icon-s, 16px);
+}
+
+.ge-side-panel__edit-btn .ge-icon svg {
+    width: 14px;
+    height: 14px;
 }

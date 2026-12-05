@@ -6,6 +6,7 @@ import {
     type MarkdownEmbed
 } from '../utils/markdown-embed'
 import { log } from '../../utils/log'
+import { createIconButton } from '../utils/icon-button'
 
 /** Smallest height of either half of the side panel while dragging the splitter */
 const MIN_PANE_HEIGHT = 80
@@ -37,10 +38,10 @@ export class SidePanelCompare extends Component {
         this.rootEl = panelEl.createDiv({ cls: 'ge-side-panel__compare ge-compare--hidden' })
         const header = this.rootEl.createDiv({ cls: 'ge-side-panel__compare-header' })
         this.titleEl = header.createSpan({ cls: 'ge-side-panel__compare-title' })
-        const closeBtn = header.createEl('button', {
-            text: '✕',
-            cls: 'ge-side-panel__compare-close clickable-icon',
-            attr: { 'aria-label': 'Close the lower note', 'title': 'Close the lower note' }
+        const closeBtn = createIconButton(header, {
+            icon: 'x',
+            title: 'Close the lower note',
+            cls: 'ge-side-panel__compare-close clickable-icon'
         })
         this.registerDomEvent(closeBtn, 'click', () => this.onClose())
         this.bodyEl = this.rootEl.createDiv({ cls: 'ge-side-panel__compare-body' })

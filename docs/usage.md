@@ -71,15 +71,15 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 
 ## Side panel
 
-The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are **✎ Edit / Preview** and the review buttons. **🔀** skips to another random note due for review without marking this one. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
+The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are the **Edit / Preview** toggle (pencil / book icon) and the review buttons. **🔀** skips to another random note due for review without marking this one. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
 
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
 
-On a phone the panel covers the whole graph so the note is readable; tap ✕ to go back to the graph. It opens in Preview there, so the keyboard stays closed; tap **✎ Edit** and then the text to edit.
+On a phone the panel covers the whole graph so the note is readable; tap ✕ to go back to the graph. It opens in Preview there, so the keyboard stays closed; tap the pencil icon and then the text to edit.
 
 ## Title boxes
 
-Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored). The layout stays the same as with dots: boxes go to the most important notes first (the one you hover or select, index notes, its neighbors, then the best linked), and notes with no room for a box stay dots. Zoom in to see more titles. Click **•** to go back to dots; the choice is saved per view.
+Click the rectangle icon under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored). The layout stays the same as with dots: boxes go to the most important notes first (the one you hover or select, index notes, its neighbors, then the best linked), and notes with no room for a box stay dots. Zoom in to see more titles. Click **•** to go back to dots; the choice is saved per view.
 
 ## New notes from the graph
 
@@ -100,7 +100,7 @@ When a node is selected, the right-side panel shows:
 
 ### Editing in the panel
 
-The panel opens in edit mode: the content area is Obsidian's own editor (the same one Canvas uses for file cards): live preview, properties, inline title, hotkeys and commands all work. Edits save automatically. Click **👁 Preview** for the rendered, read-only view (in-panel link navigation works there), and **✎ Edit** to return.
+The panel opens in edit mode: the content area is Obsidian's own editor (the same one Canvas uses for file cards): live preview, properties, inline title, hotkeys and commands all work. Edits save automatically. Click the book icon (Preview) for the rendered, read-only view (in-panel link navigation works there), and the pencil icon (Edit) to return.
 
 The mode sticks while you click through nodes, so you can edit several notes in a row. Pending edits are written before the panel switches to another note or closes. Graph keyboard shortcuts (Tab, Enter, arrows, Escape) are ignored while the cursor is in the panel.
 
@@ -186,7 +186,7 @@ Saved positions are keyed by file path. If a note is renamed, moved, or deleted,
 The graph can walk you through notes due for review:
 
 - **🔀** in the zoom controls picks a random note on this graph that is due for review, selects it, moves the camera to it and opens it in the side panel.
-- In the side panel, **Reviewed ✓** writes today's date to the note, **Done ✓✓** keeps the note where it is but takes it out of the review for good, and **📦 Archive** moves it to the archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
+- In the side panel, **Reviewed** writes today's date to the note, **Done** keeps the note where it is but takes it out of the review for good, and **Archive** moves it to the archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
 - Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
 
 Which notes are due is set in **Settings → Graph Explorer → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.

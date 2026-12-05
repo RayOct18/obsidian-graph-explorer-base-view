@@ -1,5 +1,6 @@
 import { Component } from 'obsidian'
 import type { NodeDisplay } from '../utils/title-box'
+import { createIconButton, setIconLabel } from '../utils/icon-button'
 
 export interface ZoomCallbacks {
     onZoomIn: () => void
@@ -23,32 +24,27 @@ export class GraphZoomControls extends Component {
 
         this.controlsEl = containerEl.createDiv({ cls: 'ge-zoom-controls' })
 
-        const buttons: { label: string; ariaLabel: string; callback: () => void }[] = [
-            { label: '+', ariaLabel: 'Zoom in', callback: callbacks.onZoomIn },
-            { label: '−', ariaLabel: 'Zoom out', callback: callbacks.onZoomOut },
-            { label: '⊡', ariaLabel: 'Fit to screen', callback: callbacks.onZoomToFit },
-            { label: '⟲', ariaLabel: 'Reset view', callback: callbacks.onReset }
+        const buttons: { icon: string; title: string; callback: () => void }[] = [
+            { icon: 'zoom-in', title: 'Zoom in', callback: callbacks.onZoomIn },
+            { icon: 'zoom-out', title: 'Zoom out', callback: callbacks.onZoomOut },
+            { icon: 'maximize', title: 'Fit to screen', callback: callbacks.onZoomToFit },
+            { icon: 'rotate-ccw', title: 'Reset view', callback: callbacks.onReset }
         ]
+        const cls = 'ge-zoom-controls__btn clickable-icon'
 
         for (const b of buttons) {
-            const btn = this.controlsEl.createEl('button', {
-                text: b.label,
-                cls: 'ge-zoom-controls__btn clickable-icon',
-                attr: { 'aria-label': b.ariaLabel, 'title': b.ariaLabel }
-            })
+            const btn = createIconButton(this.controlsEl, { icon: b.icon, title: b.title, cls })
             this.registerDomEvent(btn, 'click', b.callback)
         }
 
-        this.displayBtn = this.controlsEl.createEl('button', {
-            cls: 'ge-zoom-controls__btn clickable-icon'
-        })
+        this.displayBtn = this.controlsEl.createEl('button', { cls })
         this.registerDomEvent(this.displayBtn, 'click', callbacks.onToggleNodeDisplay)
         this.setNodeDisplay('dot')
 
-        this.reviewBtn = this.controlsEl.createEl('button', {
-            text: '🔀',
-            cls: 'ge-zoom-controls__btn clickable-icon',
-            attr: { 'aria-label': 'Random note to review', 'title': 'Random note to review' }
+        this.reviewBtn = createIconButton(this.controlsEl, {
+            icon: 'shuffle',
+            title: 'Random note to review',
+            cls
         })
         this.registerDomEvent(this.reviewBtn, 'click', callbacks.onRandomReview)
     }
@@ -56,7 +52,7 @@ export class GraphZoomControls extends Component {
     /** Shows the mode the button switches to. */
     setNodeDisplay(display: NodeDisplay): void {
         const toTitles = display === 'dot'
-        this.displayBtn.setText(toTitles ? '▭' : '•')
+        setIconLabel(this.displayBtn, toTitles ? 'rectangle-horizontal' : 'circle')
         const label = toTitles ? 'Show nodes as title boxes' : 'Show nodes as dots'
         this.displayBtn.setAttr('aria-label', label)
         this.displayBtn.setAttr('title', label)
