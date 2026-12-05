@@ -8,7 +8,7 @@ nav_order: 2
 ## Getting started
 
 1. Open or create an **Obsidian Base** in your vault
-2. In the Base view selector, choose **Graph Explorer**
+2. In the Base view selector, choose **Graph Review**
 3. The graph renders all notes matched by the Base query
 4. Click a node to select it and open the side panel
 
@@ -189,7 +189,7 @@ The graph can walk you through notes due for review:
 - In the side panel, **Reviewed** writes today's date to the note, **Done** keeps the note where it is but takes it out of the review for good, and **Archive** moves it to the archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
 - Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
 
-Which notes are due is set in **Settings → Graph Explorer → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.
+Which notes are due is set in **Settings → Graph Review → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.
 
 Review also works outside the graph:
 

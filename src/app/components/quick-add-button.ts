@@ -24,7 +24,7 @@ export class QuickAddButton extends Component {
     ) {
         super()
         this.buttonEl = containerEl.createEl('button', {
-            cls: 'ge-quick-add clickable-icon ge-quick-add--hidden',
+            cls: 'gr-quick-add clickable-icon gr-quick-add--hidden',
             text: '+',
             attr: { 'aria-label': 'New linked note', 'title': 'New linked note' }
         })
@@ -46,7 +46,7 @@ export class QuickAddButton extends Component {
     position(): void {
         const id = this.callbacks.getTargetId()
         const anchor = id ? this.callbacks.getAnchor(id) : null
-        this.buttonEl.toggleClass('ge-quick-add--hidden', !anchor)
+        this.buttonEl.toggleClass('gr-quick-add--hidden', !anchor)
         if (!anchor) return
         this.buttonEl.style.left = `${anchor.x}px`
         this.buttonEl.style.top = `${anchor.y + GAP}px`

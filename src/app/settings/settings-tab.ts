@@ -1,7 +1,6 @@
 import { Notice, PluginSettingTab } from 'obsidian'
 import type { App, SettingDefinitionItem } from 'obsidian'
 import type { GraphExplorerPlugin } from '../plugin'
-import { BUY_ME_A_COFFEE_BADGE_DATA_URL } from '../assets/buy-me-a-coffee'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../types/graph-types'
 import { renderSupportSection } from '../ui/support-links'
 import { parseFolderLines } from '../utils/note-review'
@@ -47,7 +46,7 @@ const EDGE_SOURCE_OPTIONS: Record<string, string> = {
  * - No `defaultValue` on the slider: it is the fallback for a resolver
  *   returning undefined, not for user input.
  * - Side effects run only AFTER the write lands — here the
- *   `graph-explorer:settings-changed` event lives inside the plugin's
+ *   `graph-review:settings-changed` event lives inside the plugin's
  *   serialized `updateSettings`, after the commit.
  */
 export class GraphExplorerSettingTab extends PluginSettingTab {
@@ -200,24 +199,6 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                 ]
             },
             {
-                name: 'Follow me on X',
-                desc: 'Sébastien Dubois (@dSebastien)',
-                searchable: false,
-                // A CTA button, not a row `action:`. `action:` makes the WHOLE
-                // row clickable and draws no button at all, so a link row that
-                // used to have one silently loses it in the port.
-                render: (setting): void => {
-                    setting.addButton((button) => {
-                        button
-                            .setCta()
-                            .setButtonText('Follow me on X')
-                            .onClick(() => {
-                                window.open('https://x.com/dSebastien')
-                            })
-                    })
-                }
-            },
-            {
                 type: 'group',
                 // No heading: renderSupportSection draws its own.
                 items: [
@@ -230,14 +211,12 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                             // `.setting-item` is a flex ROW. The support block
                             // is a stack of full-width rows, so without this it
                             // would lay heading, buttons and badge side by side.
-                            setting.settingEl.addClass('ge-settings-embed')
+                            setting.settingEl.addClass('gr-settings-embed')
                             // In a wrapper removed by the returned cleanup: update() re-runs
                             // this hook on the SAME row and only resets name, description and control area, so
                             // content appended straight to settingEl would pile up.
                             const blockEl = setting.settingEl.createDiv()
-                            renderSupportSection(blockEl, (el) => {
-                                this.renderBuyMeACoffeeBadge(el)
-                            })
+                            renderSupportSection(blockEl)
                             return () => blockEl.remove()
                         }
                     }
@@ -456,15 +435,5 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
             throw new Error(`Setting "${key}" expects one of the declared options.`)
         }
         return value
-    }
-
-    renderBuyMeACoffeeBadge(contentEl: HTMLElement | DocumentFragment, width = 175): void {
-        const linkEl = contentEl.createEl('a', {
-            href: 'https://www.buymeacoffee.com/dsebastien'
-        })
-        const imgEl = linkEl.createEl('img')
-        imgEl.src = BUY_ME_A_COFFEE_BADGE_DATA_URL
-        imgEl.alt = 'Buy me a coffee'
-        imgEl.width = width
     }
 }

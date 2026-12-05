@@ -112,8 +112,7 @@ describe('setting definitions', () => {
         }
     })
 
-    test('the follow CTA and support block survive as render rows', () => {
-        expect(all.some((d) => d.name === 'Follow me on X' && d.render)).toBe(true)
+    test('the support block survives as a render row', () => {
         expect(all.some((d) => d.name === 'Support' && d.render)).toBe(true)
     })
 

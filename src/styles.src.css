@@ -10,7 +10,7 @@
  * visuals get clobbered). Importing the theme + utilities layers only — and
  * skipping `base` — keeps our utility classes working while leaving the rest
  * of the app untouched. Our own components set their own borders/backgrounds
- * explicitly in the `.ge-*` classes below, so we don't depend on Preflight.
+ * explicitly in the `.gr-*` classes below, so we don't depend on Preflight.
  */
 @layer theme, base, components, utilities;
 
@@ -21,7 +21,7 @@
  * OUTSIDE the @layer blocks above (this stylesheet is layered, unlike most of
  * the fleet), and the compound selector outranks the app rule at equal layer.
  */
-.setting-item.ge-settings-embed {
+.setting-item.gr-settings-embed {
     display: block;
 }
 @import 'tailwindcss/theme.css' layer(theme);
@@ -39,7 +39,7 @@
    GRAPH EXPLORER VIEW
    ======================================== */
 
-.ge-view {
+.gr-view {
     @apply flex w-full;
     height: 100%;
     overflow: hidden;
@@ -47,13 +47,13 @@
     outline: none;
 }
 
-.ge-graph-area {
+.gr-graph-area {
     @apply flex-1 relative;
     min-width: 0;
     height: 100%;
 }
 
-.ge-canvas-container {
+.gr-canvas-container {
     /* A long press opens the graph's own menu, not iOS's callout or text selection */
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -61,7 +61,7 @@
     @apply w-full h-full;
 }
 
-.ge-canvas-container canvas {
+.gr-canvas-container canvas {
     @apply block;
 }
 
@@ -69,7 +69,7 @@
    SIDE PANEL
    ======================================== */
 
-.ge-side-panel {
+.gr-side-panel {
     @apply flex flex-col relative;
     width: 380px;
     min-width: 240px;
@@ -81,12 +81,12 @@
     transition: opacity 0.15s ease;
 }
 
-.ge-side-panel--hidden {
+.gr-side-panel--hidden {
     @apply hidden;
 }
 
 /* On a phone, half the screen is too narrow to read: cover the whole view; ✕ goes back to the graph */
-.is-phone .ge-side-panel {
+.is-phone .gr-side-panel {
     position: absolute;
     inset: 0;
     width: 100% !important;
@@ -96,21 +96,21 @@
     z-index: 30;
 }
 
-.is-phone .ge-side-panel__resize-handle {
+.is-phone .gr-side-panel__resize-handle {
     @apply hidden;
 }
 
 /* Lower note (compare): splitter + second editor below the first note */
-/* Two classes: must beat .ge-side-panel__compare's display: flex below */
-.ge-side-panel .ge-compare--hidden {
+/* Two classes: must beat .gr-side-panel__compare's display: flex below */
+.gr-side-panel .gr-compare--hidden {
     @apply hidden;
 }
 
-.ge-side-panel--split .ge-side-panel__content {
+.gr-side-panel--split .gr-side-panel__content {
     flex: 1 1 0;
 }
 
-.ge-side-panel__splitter {
+.gr-side-panel__splitter {
     @apply flex-shrink-0;
     height: 5px;
     cursor: row-resize;
@@ -118,51 +118,51 @@
     background-color: var(--background-secondary);
 }
 
-.ge-side-panel__splitter:hover {
+.gr-side-panel__splitter:hover {
     background-color: var(--interactive-accent);
 }
 
-.ge-side-panel__compare {
+.gr-side-panel__compare {
     @apply flex flex-col;
     flex: 0 0 50%;
     min-height: 0;
 }
 
-.ge-side-panel__compare-header {
+.gr-side-panel__compare-header {
     @apply flex items-center gap-2 flex-shrink-0 px-4 py-1;
     border-bottom: 1px solid var(--background-modifier-border);
     background-color: var(--background-secondary);
 }
 
 /* Mark the note that follows node clicks (the one that last had the cursor) */
-.ge-side-panel--split .ge-side-panel__header,
-.ge-side-panel--split .ge-side-panel__compare-header {
+.gr-side-panel--split .gr-side-panel__header,
+.gr-side-panel--split .gr-side-panel__compare-header {
     box-shadow: inset 3px 0 0 transparent;
 }
 
-.ge-side-panel--split:not(.ge-side-panel--lower-active) .ge-side-panel__header,
-.ge-side-panel--split.ge-side-panel--lower-active .ge-side-panel__compare-header {
+.gr-side-panel--split:not(.gr-side-panel--lower-active) .gr-side-panel__header,
+.gr-side-panel--split.gr-side-panel--lower-active .gr-side-panel__compare-header {
     box-shadow: inset 3px 0 0 var(--interactive-accent);
 }
 
-.ge-side-panel__compare-title {
+.gr-side-panel__compare-title {
     @apply flex-1 text-sm font-medium truncate;
     color: var(--text-normal);
 }
 
-.ge-side-panel__compare-body {
+.gr-side-panel__compare-body {
     @apply flex-1 px-4 py-3;
     overflow-y: auto;
     overflow-x: hidden;
     min-height: 0;
 }
 
-body.ge-resizing-row {
+body.gr-resizing-row {
     cursor: row-resize;
     user-select: none;
 }
 
-.ge-side-panel__resize-handle {
+.gr-side-panel__resize-handle {
     @apply absolute;
     left: -3px;
     top: 0;
@@ -173,12 +173,12 @@ body.ge-resizing-row {
     transition: background-color 0.15s ease;
 }
 
-.ge-side-panel__resize-handle:hover,
-.ge-resizing .ge-side-panel__resize-handle {
+.gr-side-panel__resize-handle:hover,
+.gr-resizing .gr-side-panel__resize-handle {
     background-color: var(--interactive-accent);
 }
 
-.ge-resizing {
+.gr-resizing {
     cursor: col-resize;
     user-select: none;
 }
@@ -186,165 +186,165 @@ body.ge-resizing-row {
 /* Doubled-class descendant selector (specificity 0,2,1) so the drag cursor
    wins over every child element's own `cursor: pointer` etc. while the
    side-panel resize handle is being dragged. */
-.ge-resizing.ge-resizing * {
+.gr-resizing.gr-resizing * {
     cursor: col-resize;
 }
 
-.ge-side-panel__header {
+.gr-side-panel__header {
     @apply flex-shrink-0 px-4 py-3;
     border-bottom: 1px solid var(--background-modifier-border);
     background-color: var(--background-secondary);
 }
 
 /* The title takes the free space so the buttons sit together on the right */
-.ge-side-panel__title-row {
+.gr-side-panel__title-row {
     @apply flex items-center gap-1;
 }
 
-.ge-side-panel__title {
+.gr-side-panel__title {
     @apply flex flex-1 items-center gap-1 min-w-0;
     overflow: hidden;
 }
 
-.ge-side-panel__name {
+.gr-side-panel__name {
     @apply font-medium truncate;
     color: var(--text-normal);
 }
 
-.ge-side-panel__name--clickable:hover {
+.gr-side-panel__name--clickable:hover {
     text-decoration: underline;
     cursor: pointer;
 }
 
-.ge-side-panel__badges {
+.gr-side-panel__badges {
     @apply flex flex-wrap gap-1 mt-1;
 }
 
-.ge-side-panel__badge {
+.gr-side-panel__badge {
     @apply text-xs px-1.5 py-0.5 rounded;
 }
 
-.ge-side-panel__external-badge {
+.gr-side-panel__external-badge {
     @apply italic;
     color: var(--text-muted);
     background-color: var(--background-modifier-hover);
 }
 
-.ge-side-panel__frontier-badge {
+.gr-side-panel__frontier-badge {
     @apply italic;
     color: rgba(239, 68, 68, 1);
     background-color: rgba(239, 68, 68, 0.15);
 }
 
-.ge-side-panel__role-badge {
+.gr-side-panel__role-badge {
     color: var(--text-on-accent);
 }
 
-.ge-side-panel__role-badge--article {
+.gr-side-panel__role-badge--article {
     background-color: rgba(59, 130, 246, 0.7);
 }
 
-.ge-side-panel__role-badge--index {
+.gr-side-panel__role-badge--index {
     background-color: rgba(168, 85, 247, 0.7);
 }
 
-.ge-side-panel__role-badge--log {
+.gr-side-panel__role-badge--log {
     background-color: rgba(20, 184, 166, 0.7);
 }
 
-.ge-side-panel__role-badge--source_summary {
+.gr-side-panel__role-badge--source_summary {
     background-color: rgba(234, 179, 8, 0.7);
 }
 
-.ge-side-panel__confidence-badge {
+.gr-side-panel__confidence-badge {
     font-weight: 500;
 }
 
-.ge-side-panel__confidence-badge--high {
+.gr-side-panel__confidence-badge--high {
     color: rgba(22, 163, 74, 1);
     background-color: rgba(34, 197, 94, 0.15);
 }
 
-.ge-side-panel__confidence-badge--medium {
+.gr-side-panel__confidence-badge--medium {
     color: rgba(202, 138, 4, 1);
     background-color: rgba(234, 179, 8, 0.15);
 }
 
-.ge-side-panel__confidence-badge--low {
+.gr-side-panel__confidence-badge--low {
     color: rgba(234, 88, 12, 1);
     background-color: rgba(249, 115, 22, 0.15);
 }
 
-.ge-side-panel__confidence-badge--uncertain {
+.gr-side-panel__confidence-badge--uncertain {
     color: rgba(220, 38, 38, 1);
     background-color: rgba(239, 68, 68, 0.15);
 }
 
 /* Maturity select value-based colors (side panel) */
-.ge-side-panel__maturity-select--mature {
+.gr-side-panel__maturity-select--mature {
     color: rgba(22, 163, 74, 1);
     border-color: rgba(34, 197, 94, 0.4);
     background-color: rgba(34, 197, 94, 0.15);
 }
 
-.ge-side-panel__maturity-select--substantial {
+.gr-side-panel__maturity-select--substantial {
     color: rgba(37, 99, 235, 1);
     border-color: rgba(59, 130, 246, 0.4);
     background-color: rgba(59, 130, 246, 0.15);
 }
 
-.ge-side-panel__maturity-select--draft {
+.gr-side-panel__maturity-select--draft {
     color: rgba(202, 138, 4, 1);
     border-color: rgba(234, 179, 8, 0.4);
     background-color: rgba(234, 179, 8, 0.15);
 }
 
-.ge-side-panel__maturity-select--stub {
+.gr-side-panel__maturity-select--stub {
     color: rgba(234, 88, 12, 1);
     border-color: rgba(249, 115, 22, 0.4);
     background-color: rgba(249, 115, 22, 0.15);
 }
 
-.ge-side-panel__graduated-badge {
+.gr-side-panel__graduated-badge {
     color: rgba(147, 51, 234, 1);
     background-color: rgba(168, 85, 247, 0.15);
 }
 
-.ge-side-panel__tags {
+.gr-side-panel__tags {
     @apply flex flex-wrap gap-1 mt-1.5;
 }
 
-.ge-side-panel__tag {
+.gr-side-panel__tag {
     @apply text-xs px-1.5 py-0.5 rounded;
     color: var(--text-muted);
     background-color: var(--background-modifier-hover);
     font-family: var(--font-monospace);
 }
 
-.ge-side-panel__path {
+.gr-side-panel__path {
     @apply text-xs truncate cursor-pointer mt-0.5;
     color: var(--text-faint);
 }
 
-.ge-side-panel__path:hover {
+.gr-side-panel__path:hover {
     color: var(--text-muted);
     text-decoration: underline;
 }
 
-.ge-side-panel__explored-badge {
+.gr-side-panel__explored-badge {
     color: rgba(22, 163, 74, 1);
     background-color: rgba(34, 197, 94, 0.15);
 }
 
-.ge-side-panel__review {
+.gr-side-panel__review {
     @apply flex items-center gap-1.5 ml-auto;
 }
 
-.ge-side-panel__actions {
+.gr-side-panel__actions {
     @apply flex flex-wrap items-center gap-1.5 mt-1.5;
 }
 
-.ge-side-panel__edit-btn {
+.gr-side-panel__edit-btn {
     @apply inline-flex items-center gap-1 text-xs px-2 py-1 rounded cursor-pointer;
     border: 1px solid var(--background-modifier-border);
     background-color: var(--interactive-normal);
@@ -352,44 +352,44 @@ body.ge-resizing-row {
     transition: all 0.15s ease;
 }
 
-.ge-side-panel__edit-btn:hover {
+.gr-side-panel__edit-btn:hover {
     background-color: var(--interactive-hover);
     color: var(--text-normal);
 }
 
-.ge-side-panel__edit-btn--active {
+.gr-side-panel__edit-btn--active {
     background-color: var(--interactive-accent);
     border-color: var(--interactive-accent);
     color: var(--text-on-accent);
 }
 
-.ge-side-panel__delete-btn:hover {
+.gr-side-panel__delete-btn:hover {
     color: var(--text-error);
     border-color: var(--text-error);
 }
 
 /* Embedded Obsidian editor: drop the embed chrome, keep the editor full height */
-.ge-side-panel__editor.markdown-embed {
+.gr-side-panel__editor.markdown-embed {
     border: none;
     padding: 0;
     margin: 0;
     min-height: 100%;
 }
 
-.ge-side-panel__editor .markdown-embed-content {
+.gr-side-panel__editor .markdown-embed-content {
     max-height: none;
 }
 
-.ge-side-panel__close {
+.gr-side-panel__close {
     @apply text-base cursor-pointer rounded;
     color: var(--text-muted);
 }
 
-.ge-side-panel__close:hover {
+.gr-side-panel__close:hover {
     color: var(--text-normal);
 }
 
-.ge-side-panel__content {
+.gr-side-panel__content {
     @apply flex-1 px-4 py-3;
     overflow-y: auto;
     overflow-x: hidden;
@@ -398,7 +398,7 @@ body.ge-resizing-row {
     -webkit-user-select: text;
 }
 
-.ge-side-panel__frontier-notice {
+.gr-side-panel__frontier-notice {
     @apply py-6 text-center;
     color: var(--text-muted);
     font-style: italic;
@@ -408,14 +408,14 @@ body.ge-resizing-row {
    EXPANDED NOTE CARDS (over the canvas)
    ======================================== */
 
-.ge-card-layer {
+.gr-card-layer {
     @apply absolute inset-0 overflow-hidden;
     z-index: 5;
     pointer-events: none;
 }
 
 /* Positioned by GraphCardLayer.position(): translate to the node, scale with the zoom */
-.ge-card {
+.gr-card {
     @apply absolute flex flex-col rounded-md overflow-hidden;
     top: 0;
     left: 0;
@@ -426,11 +426,11 @@ body.ge-resizing-row {
     box-shadow: var(--shadow-s);
 }
 
-.ge-card--hidden {
+.gr-card--hidden {
     @apply hidden;
 }
 
-.ge-card__header {
+.gr-card__header {
     @apply flex items-center;
     /* Header follows the Card text size, so it stays in proportion to the note */
     font-size: var(--ge-card-font-size, 24px);
@@ -442,13 +442,13 @@ body.ge-resizing-row {
     background-color: var(--background-secondary);
 }
 
-.ge-card__title {
+.gr-card__title {
     @apply flex-1 font-medium truncate;
     font-size: 1em !important;
     color: var(--text-normal);
 }
 
-.ge-card__btn {
+.gr-card__btn {
     @apply cursor-pointer;
     color: var(--text-muted);
     font-size: 1em !important;
@@ -457,19 +457,19 @@ body.ge-resizing-row {
     padding: 0.15em 0.3em;
 }
 
-.ge-card__body {
+.gr-card__body {
     @apply flex-1 overflow-auto;
     min-height: 0;
 }
 
-.ge-card__editor.markdown-embed {
+.gr-card__editor.markdown-embed {
     border: none;
     padding: 0 8px;
     margin: 0;
 }
 
 /* Smaller text than a note tab so more of the note fits in a card */
-.ge-card__body {
+.gr-card__body {
     --font-text-size: var(--ge-card-font-size, 24px);
     /* Minimal theme sizes the editor from this one, resolved on body */
     --font-adaptive-normal: var(--ge-card-font-size, 24px);
@@ -480,39 +480,39 @@ body.ge-resizing-row {
 
 /* Card text size: set on every level the editor or a theme may size, so
    nothing re-applies the note size (the variables alone did not reach it) */
-.ge-card__body,
-.ge-card__body .markdown-embed,
-.ge-card__body .markdown-embed-content,
-.ge-card__body .markdown-source-view,
-.ge-card__body .cm-editor,
-.ge-card__body .cm-scroller,
-.ge-card__body .markdown-preview-view,
-.ge-card__body .markdown-rendered {
+.gr-card__body,
+.gr-card__body .markdown-embed,
+.gr-card__body .markdown-embed-content,
+.gr-card__body .markdown-source-view,
+.gr-card__body .cm-editor,
+.gr-card__body .cm-scroller,
+.gr-card__body .markdown-preview-view,
+.gr-card__body .markdown-rendered {
     font-size: var(--ge-card-font-size, 24px) !important;
 }
 
 /* Tables: themes size them from --table-text-size, also resolved on body */
-.ge-card__body {
+.gr-card__body {
     --table-text-size: calc(var(--ge-card-font-size, 24px) * 0.875);
 }
 
-.ge-card__body table,
-.ge-card__body th,
-.ge-card__body td {
+.gr-card__body table,
+.gr-card__body th,
+.gr-card__body td {
     font-size: calc(var(--ge-card-font-size, 24px) * 0.875) !important;
 }
 
-.ge-card__body .markdown-source-view.mod-cm6 .cm-scroller,
-.ge-card__body .markdown-preview-view {
+.gr-card__body .markdown-source-view.mod-cm6 .cm-scroller,
+.gr-card__body .markdown-preview-view {
     padding-top: 4px;
     padding-bottom: 4px;
 }
 
-.ge-card__editor .markdown-embed-content {
+.gr-card__editor .markdown-embed-content {
     max-height: none;
 }
 
-.ge-card__resize {
+.gr-card__resize {
     @apply absolute;
     right: 0;
     bottom: 0;
@@ -522,8 +522,8 @@ body.ge-resizing-row {
     background: linear-gradient(135deg, transparent 50%, var(--background-modifier-border) 50%);
 }
 
-body.ge-card-dragging,
-body.ge-card-dragging * {
+body.gr-card-dragging,
+body.gr-card-dragging * {
     user-select: none !important;
 }
 
@@ -531,7 +531,7 @@ body.ge-card-dragging * {
    LEFT PANEL (controls + minimap wrapper)
    ======================================== */
 
-.ge-left-panel {
+.gr-left-panel {
     @apply absolute flex flex-col gap-1.5;
     top: 8px;
     left: 8px;
@@ -540,12 +540,12 @@ body.ge-card-dragging * {
     pointer-events: none;
 }
 
-.ge-left-panel > * {
+.gr-left-panel > * {
     pointer-events: auto;
 }
 
 /* Hide/show button for the whole left panel: beside the panel, or in its place when hidden */
-.ge-left-panel-toggle {
+.gr-left-panel-toggle {
     @apply absolute flex items-center justify-center rounded cursor-pointer;
     top: 8px;
     left: 254px;
@@ -559,16 +559,16 @@ body.ge-card-dragging * {
     opacity: 0.95;
 }
 
-.ge-left-panel-toggle:hover {
+.gr-left-panel-toggle:hover {
     color: var(--text-normal);
     background-color: var(--background-modifier-hover);
 }
 
-.ge-graph-area--left-hidden .ge-left-panel {
+.gr-graph-area--left-hidden .gr-left-panel {
     @apply hidden;
 }
 
-.ge-graph-area--left-hidden .ge-left-panel-toggle {
+.gr-graph-area--left-hidden .gr-left-panel-toggle {
     left: 8px;
 }
 
@@ -576,7 +576,7 @@ body.ge-card-dragging * {
    CONTROLS OVERLAY
    ======================================== */
 
-.ge-controls {
+.gr-controls {
     @apply flex flex-col rounded overflow-hidden;
     width: 240px;
     background-color: var(--background-primary);
@@ -584,151 +584,151 @@ body.ge-card-dragging * {
     opacity: 0.95;
 }
 
-.ge-controls__header {
+.gr-controls__header {
     @apply flex items-center justify-between px-3 py-1.5 cursor-pointer;
     border-bottom: 1px solid var(--background-modifier-border);
     user-select: none;
 }
 
-.ge-controls__header-title {
+.gr-controls__header-title {
     @apply text-xs font-medium;
     color: var(--text-muted);
 }
 
-.ge-controls__collapse-btn {
+.gr-controls__collapse-btn {
     @apply text-xs;
     color: var(--text-muted);
     line-height: 1;
 }
 
-.ge-controls__body {
+.gr-controls__body {
     @apply flex flex-col gap-2 p-3;
 }
 
-.ge-controls__body--hidden {
+.gr-controls__body--hidden {
     @apply hidden;
 }
 
-.ge-controls__search-input {
+.gr-controls__search-input {
     @apply w-full px-2 py-1.5 rounded text-sm;
     border: 1px solid var(--background-modifier-border);
     background-color: var(--background-primary);
     color: var(--text-normal);
 }
 
-.ge-controls__search-input::placeholder {
+.gr-controls__search-input::placeholder {
     color: var(--text-muted);
 }
 
-.ge-controls__stats {
+.gr-controls__stats {
     @apply flex flex-wrap gap-2 text-xs;
     color: var(--text-muted);
 }
 
-.ge-controls__stat--frontier {
+.gr-controls__stat--frontier {
     color: rgba(239, 68, 68, 0.8);
 }
 
-.ge-controls__progress {
+.gr-controls__progress {
     @apply flex flex-col gap-1;
 }
 
-.ge-controls__progress-bar {
+.gr-controls__progress-bar {
     @apply w-full rounded overflow-hidden;
     height: 4px;
     background-color: var(--background-modifier-border);
 }
 
-.ge-controls__progress-fill {
+.gr-controls__progress-fill {
     @apply h-full rounded;
     background-color: rgba(34, 197, 94, 0.8);
     transition: width 0.3s ease;
 }
 
-.ge-controls__progress-label {
+.gr-controls__progress-label {
     @apply text-xs;
     color: var(--text-muted);
 }
 
-.ge-controls__confidence-dist {
+.gr-controls__confidence-dist {
     @apply flex gap-1.5 mt-0.5;
 }
 
-.ge-controls__confidence-dot {
+.gr-controls__confidence-dot {
     @apply text-xs px-1 rounded;
     font-weight: 600;
 }
 
-.ge-controls__confidence-dot--high {
+.gr-controls__confidence-dot--high {
     color: rgba(22, 163, 74, 1);
     background-color: rgba(34, 197, 94, 0.15);
 }
 
-.ge-controls__confidence-dot--medium {
+.gr-controls__confidence-dot--medium {
     color: rgba(202, 138, 4, 1);
     background-color: rgba(234, 179, 8, 0.15);
 }
 
-.ge-controls__confidence-dot--low {
+.gr-controls__confidence-dot--low {
     color: rgba(234, 88, 12, 1);
     background-color: rgba(249, 115, 22, 0.15);
 }
 
-.ge-controls__confidence-dot--uncertain {
+.gr-controls__confidence-dot--uncertain {
     color: rgba(220, 38, 38, 1);
     background-color: rgba(239, 68, 68, 0.15);
 }
 
 /* Maturity distribution (controls) */
-.ge-controls__maturity-dist {
+.gr-controls__maturity-dist {
     @apply flex gap-1 mt-1;
 }
 
-.ge-controls__maturity-dot {
+.gr-controls__maturity-dot {
     @apply text-xs px-1.5 py-0.5 rounded;
     font-family: var(--font-monospace);
 }
 
-.ge-controls__maturity-dot--mature {
+.gr-controls__maturity-dot--mature {
     color: rgba(22, 163, 74, 1);
     background-color: rgba(34, 197, 94, 0.15);
 }
 
-.ge-controls__maturity-dot--substantial {
+.gr-controls__maturity-dot--substantial {
     color: rgba(37, 99, 235, 1);
     background-color: rgba(59, 130, 246, 0.15);
 }
 
-.ge-controls__maturity-dot--draft {
+.gr-controls__maturity-dot--draft {
     color: rgba(202, 138, 4, 1);
     background-color: rgba(234, 179, 8, 0.15);
 }
 
-.ge-controls__maturity-dot--stub {
+.gr-controls__maturity-dot--stub {
     color: rgba(234, 88, 12, 1);
     background-color: rgba(249, 115, 22, 0.15);
 }
 
-.ge-controls__maturity-dot--graduated {
+.gr-controls__maturity-dot--graduated {
     color: rgba(147, 51, 234, 1);
     background-color: rgba(168, 85, 247, 0.15);
 }
 
-.ge-controls__sliders {
+.gr-controls__sliders {
     @apply flex flex-col gap-1.5;
 }
 
-.ge-controls__slider-row {
+.gr-controls__slider-row {
     @apply flex items-center gap-2;
 }
 
-.ge-controls__slider-label {
+.gr-controls__slider-label {
     @apply text-xs flex-shrink-0;
     color: var(--text-muted);
     width: 48px;
 }
 
-.ge-controls__slider-value {
+.gr-controls__slider-value {
     @apply text-xs flex-shrink-0;
     font-family: var(--font-monospace);
     color: var(--text-normal);
@@ -737,36 +737,36 @@ body.ge-card-dragging * {
     transition: opacity 0.3s ease;
 }
 
-.ge-controls__slider-value--hidden {
+.gr-controls__slider-value--hidden {
     opacity: 0;
 }
 
-.ge-controls__slider {
+.gr-controls__slider {
     @apply flex-1;
     height: 4px;
     cursor: pointer;
     accent-color: var(--interactive-accent);
 }
 
-.ge-controls__slider-reset {
+.gr-controls__slider-reset {
     @apply self-end text-xs px-2 py-0.5 cursor-pointer;
     height: auto;
 }
 
-.ge-controls__filter {
+.gr-controls__filter {
     @apply flex flex-col gap-1;
 }
 
-.ge-controls__filter-label {
+.gr-controls__filter-label {
     @apply text-xs;
     color: var(--text-muted);
 }
 
-.ge-controls__filter-buttons {
+.gr-controls__filter-buttons {
     @apply flex flex-wrap gap-1;
 }
 
-.ge-controls__filter-btn {
+.gr-controls__filter-btn {
     @apply text-xs px-2 py-1 rounded cursor-pointer;
     border: 1px solid var(--background-modifier-border);
     background-color: var(--interactive-normal);
@@ -774,11 +774,11 @@ body.ge-card-dragging * {
     transition: all 0.15s ease;
 }
 
-.ge-controls__filter-btn:hover {
+.gr-controls__filter-btn:hover {
     background-color: var(--interactive-hover);
 }
 
-.ge-controls__filter-btn--active {
+.gr-controls__filter-btn--active {
     background-color: var(--interactive-accent);
     color: var(--text-on-accent);
     border-color: var(--interactive-accent);
@@ -786,21 +786,21 @@ body.ge-card-dragging * {
 
 /* Batch actions */
 
-.ge-controls__batch {
+.gr-controls__batch {
     @apply flex items-center gap-2 pt-1;
     border-top: 1px solid var(--background-modifier-border);
 }
 
-.ge-controls__batch--hidden {
+.gr-controls__batch--hidden {
     @apply hidden;
 }
 
-.ge-controls__batch-label {
+.gr-controls__batch-label {
     @apply text-xs;
     color: var(--text-accent);
 }
 
-.ge-controls__batch-btn {
+.gr-controls__batch-btn {
     @apply text-xs px-2 py-1 rounded cursor-pointer;
     border: 1px solid var(--interactive-accent);
     background-color: var(--interactive-accent);
@@ -808,11 +808,11 @@ body.ge-card-dragging * {
     transition: all 0.15s ease;
 }
 
-.ge-controls__batch-btn:hover {
+.gr-controls__batch-btn:hover {
     opacity: 0.9;
 }
 
-.ge-controls__batch-maturity-select {
+.gr-controls__batch-maturity-select {
     @apply text-xs px-1.5 rounded cursor-pointer;
     height: var(--input-height, 28px);
     line-height: normal;
@@ -822,7 +822,7 @@ body.ge-card-dragging * {
     transition: all 0.15s ease;
 }
 
-.ge-controls__batch-maturity-select:hover {
+.gr-controls__batch-maturity-select:hover {
     background-color: var(--interactive-hover);
     color: var(--text-normal);
 }
@@ -831,7 +831,7 @@ body.ge-card-dragging * {
    ZOOM CONTROLS
    ======================================== */
 
-.ge-zoom-controls {
+.gr-zoom-controls {
     @apply absolute flex flex-col gap-1;
     right: 12px;
     top: 50%;
@@ -839,7 +839,7 @@ body.ge-card-dragging * {
     z-index: 10;
 }
 
-.ge-zoom-controls__btn {
+.gr-zoom-controls__btn {
     @apply flex items-center justify-center rounded cursor-pointer;
     width: 32px;
     height: 32px;
@@ -851,7 +851,7 @@ body.ge-card-dragging * {
     transition: all 0.15s ease;
 }
 
-.ge-zoom-controls__btn:hover {
+.gr-zoom-controls__btn:hover {
     background-color: var(--interactive-hover);
     opacity: 1;
 }
@@ -860,7 +860,7 @@ body.ge-card-dragging * {
    COLOR LEGEND
    ======================================== */
 
-.ge-legend__toggle {
+.gr-legend__toggle {
     @apply absolute flex items-center justify-center rounded cursor-pointer;
     width: 32px;
     height: 32px;
@@ -875,17 +875,17 @@ body.ge-card-dragging * {
     transition: all 0.15s ease;
 }
 
-.ge-legend__toggle:hover {
+.gr-legend__toggle:hover {
     background-color: var(--interactive-hover);
     opacity: 1;
 }
 
-.ge-legend__toggle--active {
+.gr-legend__toggle--active {
     color: var(--text-accent);
     border-color: var(--interactive-accent);
 }
 
-.ge-legend {
+.gr-legend {
     @apply absolute flex flex-col rounded;
     right: 12px;
     bottom: 52px;
@@ -899,49 +899,49 @@ body.ge-card-dragging * {
     opacity: 0.95;
 }
 
-.ge-legend--hidden {
+.gr-legend--hidden {
     @apply hidden;
 }
 
-.ge-legend__section {
+.gr-legend__section {
     @apply flex flex-col gap-0.5;
 }
 
-.ge-legend__section + .ge-legend__section {
+.gr-legend__section + .gr-legend__section {
     @apply mt-1.5 pt-1.5;
     border-top: 1px solid var(--background-modifier-border);
 }
 
-.ge-legend__title {
+.gr-legend__title {
     @apply text-xs font-medium;
     color: var(--text-muted);
     margin-bottom: 1px;
 }
 
-.ge-legend__entry {
+.gr-legend__entry {
     @apply flex items-center gap-1.5;
 }
 
-.ge-legend__entry--clickable {
+.gr-legend__entry--clickable {
     cursor: pointer;
     border-radius: 4px;
 }
 
-.ge-legend__entry--clickable:hover {
+.gr-legend__entry--clickable:hover {
     background-color: var(--background-modifier-hover);
 }
 
-.ge-legend__indicator {
+.gr-legend__indicator {
     @apply shrink-0;
 }
 
-.ge-legend__indicator--swatch {
+.gr-legend__indicator--swatch {
     @apply rounded-full;
     width: 10px;
     height: 10px;
 }
 
-.ge-legend__indicator--ring {
+.gr-legend__indicator--ring {
     @apply rounded-full;
     width: 10px;
     height: 10px;
@@ -949,19 +949,19 @@ body.ge-card-dragging * {
     background-color: transparent;
 }
 
-.ge-legend__indicator--dot {
+.gr-legend__indicator--dot {
     @apply rounded-full;
     width: 6px;
     height: 6px;
     margin: 0 2px;
 }
 
-.ge-legend__label {
+.gr-legend__label {
     @apply text-xs;
     color: var(--text-normal);
 }
 
-.ge-legend__detail {
+.gr-legend__detail {
     @apply text-xs;
     color: var(--text-faint);
 }
@@ -971,7 +971,7 @@ body.ge-card-dragging * {
    ======================================== */
 
 /* Positioned by QuickAddButton.position(): left/top is the point under the node */
-.ge-quick-add {
+.gr-quick-add {
     position: absolute;
     z-index: 6;
     transform: translateX(-50%);
@@ -986,12 +986,12 @@ body.ge-card-dragging * {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
-.ge-quick-add:hover {
+.gr-quick-add:hover {
     color: var(--text-on-accent);
     background-color: var(--interactive-accent-hover);
 }
 
-.ge-quick-add--hidden {
+.gr-quick-add--hidden {
     display: none;
 }
 
@@ -999,7 +999,7 @@ body.ge-card-dragging * {
    CONTEXT MENU
    ======================================== */
 
-.ge-context-menu {
+.gr-context-menu {
     @apply absolute flex flex-col rounded;
     z-index: 20;
     min-width: 180px;
@@ -1008,63 +1008,63 @@ body.ge-card-dragging * {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.ge-context-menu--hidden {
+.gr-context-menu--hidden {
     @apply hidden;
 }
 
-.ge-context-menu__item {
+.gr-context-menu__item {
     @apply flex items-center gap-2 px-3 py-2 cursor-pointer;
     color: var(--text-normal);
     font-size: var(--font-ui-small);
     transition: background-color 0.1s ease;
 }
 
-.ge-context-menu__item:hover {
+.gr-context-menu__item:hover {
     background-color: var(--background-modifier-hover);
 }
 
-.ge-context-menu__item--disabled {
+.gr-context-menu__item--disabled {
     @apply cursor-default;
     color: var(--text-muted);
     opacity: 0.5;
 }
 
-.ge-context-menu__item--disabled:hover {
+.gr-context-menu__item--disabled:hover {
     background-color: transparent;
 }
 
-.ge-context-menu__icon {
+.gr-context-menu__icon {
     @apply flex-shrink-0;
     width: 16px;
     text-align: center;
 }
 
-.ge-context-menu__label {
+.gr-context-menu__label {
     @apply truncate;
 }
 
 /* Submenu: shown beside its row on hover */
-.ge-context-menu__item--group {
+.gr-context-menu__item--group {
     position: relative;
 }
 
-.ge-context-menu__chevron {
+.gr-context-menu__chevron {
     margin-left: auto;
     color: var(--text-muted);
 }
 
-.ge-context-menu__submenu {
+.gr-context-menu__submenu {
     display: none;
     top: -1px;
     left: 100%;
 }
 
-.ge-context-menu__submenu--left {
+.gr-context-menu__submenu--left {
     left: auto;
     right: 100%;
 }
 
-.ge-context-menu__item--group:hover > .ge-context-menu__submenu {
+.gr-context-menu__item--group:hover > .gr-context-menu__submenu {
     display: flex;
 }
 
@@ -1072,35 +1072,35 @@ body.ge-card-dragging * {
    MINIMAP
    ======================================== */
 
-.ge-minimap {
+.gr-minimap {
     @apply flex flex-col rounded overflow-hidden;
     border: 1px solid var(--background-modifier-border);
     background-color: var(--background-primary);
     opacity: 0.95;
 }
 
-.ge-minimap__header {
+.gr-minimap__header {
     @apply flex items-center justify-between px-2 py-1 cursor-pointer;
     border-bottom: 1px solid var(--background-modifier-border);
     user-select: none;
 }
 
-.ge-minimap__title {
+.gr-minimap__title {
     @apply text-xs font-medium;
     color: var(--text-muted);
 }
 
-.ge-minimap__collapse-btn {
+.gr-minimap__collapse-btn {
     @apply text-xs;
     color: var(--text-muted);
     line-height: 1;
 }
 
-.ge-minimap__canvas {
+.gr-minimap__canvas {
     @apply block cursor-crosshair;
 }
 
-.ge-minimap__canvas--hidden {
+.gr-minimap__canvas--hidden {
     @apply hidden;
 }
 
@@ -1108,7 +1108,7 @@ body.ge-card-dragging * {
    EMPTY STATE
    ======================================== */
 
-.ge-empty-state {
+.gr-empty-state {
     @apply flex items-center justify-center w-full h-full;
     color: var(--text-muted);
     font-style: italic;
@@ -1191,16 +1191,16 @@ body.ge-card-dragging * {
 }
 
 /* Lucide icons in buttons: sized to the text around them */
-.ge-icon {
+.gr-icon {
     @apply inline-flex items-center;
 }
 
-.ge-icon svg {
+.gr-icon svg {
     width: var(--icon-s, 16px);
     height: var(--icon-s, 16px);
 }
 
-.ge-side-panel__edit-btn .ge-icon svg {
+.gr-side-panel__edit-btn .gr-icon svg {
     width: 14px;
     height: 14px;
 }

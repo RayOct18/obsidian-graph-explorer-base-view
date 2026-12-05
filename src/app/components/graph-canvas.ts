@@ -223,7 +223,7 @@ export class GraphCanvas extends Component {
     constructor(containerEl: HTMLElement, callbacks: GraphCanvasCallbacks) {
         super()
         this.callbacks = callbacks
-        this.canvasContainerEl = containerEl.createDiv({ cls: 'ge-canvas-container' })
+        this.canvasContainerEl = containerEl.createDiv({ cls: 'gr-canvas-container' })
     }
 
     override onload(): void {

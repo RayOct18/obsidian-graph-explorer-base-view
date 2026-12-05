@@ -1,12 +1,7 @@
-import { ItemView, MarkdownRenderer, Setting } from 'obsidian'
+import { ItemView, MarkdownRenderer } from 'obsidian'
 import type { ViewCreator, WorkspaceLeaf } from 'obsidian'
 
-import {
-    BUY_ME_A_COFFEE_URL,
-    GITHUB_SPONSORS_URL,
-    KNOWII_COMMUNITY_URL,
-    YOUTUBE_CHANNEL_URL
-} from './support-links'
+import { renderSupportLinks } from './support-links'
 import {
     WHATS_NEW_MARKER_CLASS,
     getWhatsNewTitle,
@@ -93,38 +88,7 @@ export function createWhatsNewViewCreator(
 
             const linksEl = bodyEl.createDiv({ cls: `${prefix}-whats-new-links` })
 
-            new Setting(linksEl)
-                .setName('Join the Knowii community')
-                .setDesc(
-                    'Learn to organize your notes and put your knowledge to work, together with fellow knowledge workers.'
-                )
-                .addButton((button) => {
-                    button
-                        .setCta()
-                        .setButtonText('Join Knowii')
-                        .onClick(() => {
-                            window.open(KNOWII_COMMUNITY_URL)
-                        })
-                })
-
-            new Setting(linksEl)
-                .setName('Support this plugin')
-                .setDesc('Your support keeps development and maintenance going ❤️')
-                .addButton((button) => {
-                    button.setButtonText('GitHub Sponsors').onClick(() => {
-                        window.open(GITHUB_SPONSORS_URL)
-                    })
-                })
-                .addButton((button) => {
-                    button.setButtonText('Buy me a coffee').onClick(() => {
-                        window.open(BUY_ME_A_COFFEE_URL)
-                    })
-                })
-                .addButton((button) => {
-                    button.setButtonText('YouTube').onClick(() => {
-                        window.open(YOUTUBE_CHANNEL_URL)
-                    })
-                })
+            renderSupportLinks(linksEl)
         }
 
         protected override onClose(): Promise<void> {

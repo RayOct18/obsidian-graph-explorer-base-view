@@ -1,10 +1,11 @@
 {
-    "id": "graph-explorer-base-view-fork",
-    "name": "Graph Explorer Base View (fork)",
-    "description": "Fork of Graph Explorer Base View: a custom Bases view that renders notes as an interactive force-directed graph, with editable note cards and a two-note side panel.",
+    "id": "graph-review",
+    "name": "Graph Review",
     "version": "2.1.0",
     "minAppVersion": "1.13.0",
-    "isDesktopOnly": false,
-    "author": "Ray Xie (fork of Sébastien Dubois's plugin)",
-    "authorUrl": "https://github.com/RayOct18/obsidian-graph-explorer-base-view"
+    "description": "A Bases view that draws notes as an interactive graph, with editable note cards, a side panel, and a built-in random review: mark notes reviewed, done or archived.",
+    "author": "Ray Xie",
+    "authorUrl": "https://github.com/RayOct18",
+    "fundingUrl": "https://github.com/sponsors/RayOct18",
+    "isDesktopOnly": false
 }

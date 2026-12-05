@@ -4,6 +4,12 @@ This document defines the core business rules. These rules MUST be respected in 
 
 ---
 
+## Identity (Graph Review)
+
+- Published by Ray as **Graph Review** (id `graph-review`, view type `graph-review`, CSS prefix `gr-`, settings event `graph-review:settings-changed`, device view state under `graph-review-view:`) since 2026-12-05, so it installs next to the original Graph Explorer Base View without clashing. Bases saved with `type: graph-explorer` belong to the original plugin and must be changed to `graph-review`
+- Not in Obsidian's community directory: Obsidian's developer policy refuses forks without the original author's public written approval, so it ships through GitHub (BRAT or manual) until Sébastien Dubois approves
+- The original author keeps his MIT copyright line and is credited in the README, `package.json` contributors, the settings Support section and release notes. His promotional links (Knowii, newsletter, YouTube, his sponsors, other plugins) were removed; sponsoring goes to `fundingUrl` / `.github/FUNDING.yml` (GitHub Sponsors RayOct18)
+
 ## Documentation Guidelines
 
 When a new business rule is mentioned:
@@ -85,7 +91,7 @@ When a new business rule is mentioned:
 - Touch: one finger held still 500 ms (drift ≤ 10 px, no second finger) opens the same menu, since iOS fires no `contextmenu` on a long press. The lift that ends it is not a click (dropped for 500 ms on the canvas); Android's own `contextmenu` within 1 s of it is ignored. The canvas has no iOS callout or text selection
 - Right-click background → New note (pinned at the click point); right-click node → New linked note; the selected node shows a + button under its dot / title box that does the same (hidden for frontier nodes and nodes open as cards) (link appended on a new line at the end of the clicked note, via `generateMarkdownLink`, so Obsidian's link format settings apply). Frontier nodes get no New linked note
 - Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location
-- Notes made with any base's own New button (any view type, not only Graph Explorer) follow the same folder rule (`services/base-new-note-folder.ts`, merged in from Ray's separate base-new-note-folder plugin, which must be turned off so a note is not moved twice): a Markdown note Obsidian creates in its default new-note folder within 3 s of a pointer-down inside a base tab is moved to that base's folder, if the folder exists (numbered name when taken). Only base tabs (`.base` files) count, not bases embedded in notes. The 3 s window keeps notes from Sync or other plugins in place
+- Notes made with any base's own New button (any view type, not only Graph Review) follow the same folder rule (`services/base-new-note-folder.ts`, merged in from Ray's separate base-new-note-folder plugin, which must be turned off so a note is not moved twice): a Markdown note Obsidian creates in its default new-note folder within 3 s of a pointer-down inside a base tab is moved to that base's folder, if the folder exists (numbered name when taken). Only base tabs (`.base` files) count, not bases embedded in notes. The 3 s window keeps notes from Sync or other plugins in place
 - Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
 - The new note is selected and opened in the side panel once Bases includes it in the graph
 
@@ -154,7 +160,7 @@ When a new business rule is mentioned:
 
 ## Hover Preview
 
-- The plugin registers hover link source `graph-explorer` ("Graph Explorer", `defaultMod: true`); Page preview settings decide whether Ctrl/Cmd is required
+- The plugin registers hover link source `graph-review` ("Graph Review", `defaultMod: true`); Page preview settings decide whether Ctrl/Cmd is required
 - Hovering a node triggers `hover-link` with `targetEl: null`, `linktext` = node path — same flow as the core graph. Leaving the node sets the popover off-target (`onTarget = false; transition()`); re-hovering the same node while its popover is shown keeps it
 - Page preview ignores a Mod press after hover when `targetEl` is null, so the view re-triggers on a Ctrl/Cmd keydown (not auto-repeat) while a node is hovered, with a copy of the last pointer event carrying the modifier
 - Frontier nodes have no preview

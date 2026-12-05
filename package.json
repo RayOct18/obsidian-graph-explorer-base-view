@@ -1,12 +1,17 @@
 {
-    "name": "graph-explorer-base-view",
+    "name": "graph-review",
     "version": "2.1.0",
-    "description": "A custom Bases view that renders notes as an interactive force-directed graph with explored/unexplored tracking.",
+    "description": "A Bases view that draws notes as an interactive graph, with a built-in random note review.",
     "author": {
-        "name": "Sébastien Dubois",
-        "email": "sebastien@dsebastien.net",
-        "url": "https://dsebastien.net"
+        "name": "Ray Xie",
+        "url": "https://github.com/RayOct18"
     },
+    "contributors": [
+        {
+            "name": "Sébastien Dubois",
+            "url": "https://dsebastien.net"
+        }
+    ],
     "keywords": [
         "obsidian",
         "obsidian-plugin"
@@ -15,12 +20,12 @@
     "private": true,
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/dsebastien/obsidian-graph-explorer-base-view.git"
+        "url": "git+https://github.com/RayOct18/obsidian-graph-explorer-base-view.git"
     },
     "bugs": {
-        "url": "https://github.com/dsebastien/obsidian-graph-explorer-base-view/issues"
+        "url": "https://github.com/RayOct18/obsidian-graph-explorer-base-view/issues"
     },
-    "homepage": "https://github.com/dsebastien/obsidian-graph-explorer-base-view#readme",
+    "homepage": "https://github.com/RayOct18/obsidian-graph-explorer-base-view#readme",
     "engines": {
         "node": ">=20.0.0",
         "npm": ">=10.1.0"

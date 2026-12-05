@@ -15,6 +15,6 @@ export function createIconButton(
 
 export function setIconLabel(btn: HTMLElement, icon: string, label?: string): void {
     btn.empty()
-    setIcon(btn.createSpan({ cls: 'ge-icon' }), icon)
+    setIcon(btn.createSpan({ cls: 'gr-icon' }), icon)
     if (label) btn.createSpan({ text: label })
 }

@@ -1,24 +1,24 @@
-# Graph Explorer Base View (fork)
+# Graph Review
+
+A **custom Bases view** that draws your notes as an interactive graph, with editable note cards, a side panel, groups, and a built-in **random note review**: pick a note due for review, then mark it reviewed, done (never again) or move it to an archive folder.
 
 > [!NOTE]
-> This is a personal fork of [dsebastien/obsidian-graph-explorer-base-view](https://github.com/dsebastien/obsidian-graph-explorer-base-view) by Sébastien Dubois, maintained by [Ray Xie](https://github.com/RayOct18). It is not published in Obsidian's community plugins. All credit for the original plugin goes to Sébastien; please report problems with this fork here, not upstream.
+> Graph Review is built on [Graph Explorer Base View](https://github.com/dsebastien/obsidian-graph-explorer-base-view) by **Sébastien Dubois**, used under the MIT license. The original plugin's graph, Bases integration, explored and maturity tracking and settings are his work; Graph Review is maintained by [Ray Xie](https://github.com/RayOct18). Please report problems with Graph Review here, not to the original project.
 >
-> **Added in this fork**
+> **Added in Graph Review**
 >
+> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive buttons in the side panel, on every note's header and in the file menu, and review badges on the graph.
 > - **Note cards on the graph** — double-click a node to expand it into an editable card that scales with the zoom and pushes other nodes aside. Cards are remembered per view; a **Card** slider sets their text size, and properties start collapsed.
-> - **Click to select, click again for the side panel** — the first click only selects a node; a second click on the selected node opens the side panel. A card's ◨ button moves its note into the side panel.
-> - **Two notes in the side panel** — open a second note below the first to compare and edit both; while the cursor is in the lower note, clicking a node switches the lower note.
+> - **Click to select, click again for the side panel** — the first click only selects a node; a second click on the selected node opens the side panel. A card's button moves its note into the side panel.
+> - **Two notes in the side panel** — open a second note below the first to compare and edit both.
+> - **Groups** — outline notes by folder, tag, property value or by hand; groups pull their notes together.
+> - **Phone and touch** — long-press menus, and a full-screen side panel that opens for reading on a phone.
 > - **Remembered view state** — slider values and other settings are saved per view; camera, selected node, side panel and left panel are remembered per view on each device.
-> - **Legend lists property values** — when coloring by a property such as `status`, the legend shows each value with its color and note count, and colors stay fixed when notes are added or removed.
-> - **Readability** — stronger links, hovering shows only the hovered node's label, and defaults tuned so linked notes cluster (long-range repulsion, short strong links, no overlapping dots, node and text size 100%).
->
-> **Install (manual):** build with `bun run build` and copy `dist/main.js`, `dist/styles.css` and `manifest.json` into `<Vault>/.obsidian/plugins/graph-explorer-base-view-fork/`. The plugin id differs from the original, so both can be installed side by side.
->
-> The sections below describe the original plugin; the installation steps there install the original, not this fork.
+> - **Legend lists property values** — when coloring by a property such as `status`, the legend shows each value with its color and note count.
 
-An Obsidian plugin that adds a **custom Bases view** which renders notes as an interactive force-directed graph — purpose-built for exploring, tracking and growing a knowledge base note by note.
+The view renders notes as an interactive force-directed graph — purpose-built for exploring, tracking and growing a knowledge base note by note.
 
-Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on top of a **Base**: you define the filter, the graph shows only the notes that match, and the view stays scoped to that slice.
+Where Obsidian's built-in graph shows the whole vault, Graph Review works on top of a **Base**: you define the filter, the graph shows only the notes that match, and the view stays scoped to that slice.
 
 ## What makes it different
 
@@ -47,7 +47,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 - Header badges surface key metadata (external, frontier, wiki role, confidence, graduated count, tags).
 - Toggle explored and change maturity level directly from the panel.
 - Edit the note in place with Obsidian's own editor (pencil / book icon toggles Edit and Preview).
-- Ctrl/Cmd + hover a node for Obsidian's page preview (toggle the Ctrl requirement under Settings → Page preview → Graph Explorer).
+- Ctrl/Cmd + hover a node for Obsidian's page preview (toggle the Ctrl requirement under Settings → Page preview → Graph Review).
 - Double-click a node to expand it into an editable card on the graph; cards scale with the zoom, push other nodes aside and are remembered per view.
 - Selecting a note reveals its linked notes that the Base filter excludes (e.g. finished tasks), so you can see the full context of one note without widening the filter.
 - Internal links navigate in-panel when the target is in the graph, or open in a new tab otherwise.
@@ -85,7 +85,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Explorer works on t
 ## How it works
 
 1. Create a Base that filters the notes you want to explore.
-2. Add a view and pick **Graph Explorer** as the view type.
+2. Add a view and pick **Graph Review** as the view type.
 3. Configure the view's options (explored property, color mode, filters, …).
 4. Explore: click nodes to read them, toggle explored as you process them, drag to arrange, set maturity as notes evolve.
 
@@ -104,31 +104,24 @@ Explored and maturity state live in the note's frontmatter, so the data is porta
 > install can still put an incompatible build in your vault, so check
 > **Settings → About** first.
 
-### Community plugins (recommended)
+Graph Review is not in Obsidian's community plugin catalog. Install it with BRAT or by hand.
 
-1. In Obsidian, go to **Settings → Community plugins**.
-2. Disable **Restricted mode** if it's enabled.
-3. Select **Browse**, search for **Graph Explorer Base View**, install it, then enable it.
+### BRAT
 
-You can also browse the catalog on the [Obsidian Community](https://community.obsidian.md/) website.
+[BRAT](https://github.com/TfTHacker/obsidian42-brat) installs plugins straight from a GitHub repo and keeps them updated.
+
+1. Install **BRAT** from **Settings → Community plugins → Browse** and enable it.
+2. Run **BRAT: Add a beta plugin for testing** from the command palette.
+3. Paste `https://github.com/RayOct18/obsidian-graph-explorer-base-view`.
+4. Select the latest version and confirm, then enable **Graph Review** in **Settings → Community plugins**.
 
 ### Manual installation
 
-If the plugin isn't listed in the community catalog yet (or you want a specific version):
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/RayOct18/obsidian-graph-explorer-base-view/releases), or build them with `bun run build` (output in `dist/`).
+2. Copy them into `<Vault>/.obsidian/plugins/graph-review/`.
+3. Reload Obsidian and enable **Graph Review** in **Settings → Community plugins**.
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/dsebastien/obsidian-graph-explorer-base-view/releases).
-2. Copy them into `<Vault>/.obsidian/plugins/graph-explorer-base-view/`.
-3. Reload Obsidian and enable **Graph Explorer Base View** in **Settings → Community plugins**.
-
-### BRAT (bleeding edge)
-
-[BRAT](https://github.com/TfTHacker/obsidian42-brat) (Beta Reviewers Auto-update Tool) installs plugins straight from a GitHub repo and keeps them updated automatically. Use this if you want the latest commits — **things might break**.
-
-1. Install **Obsidian42 - BRAT** from **Settings → Community plugins → Browse** and enable it.
-2. Run **BRAT: Add a beta plugin for testing** from the command palette.
-3. Paste `https://github.com/dsebastien/obsidian-graph-explorer-base-view`.
-4. Select the latest version and confirm.
-5. Enable **Graph Explorer Base View** in **Settings → Community plugins**.
+Graph Review has its own plugin id and view type, so it can be installed next to the original Graph Explorer Base View.
 
 ## Development
 
@@ -148,54 +141,10 @@ Common commands:
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). The original plugin is © Sébastien Dubois; the changes in this fork are © Ray Xie, under the same license.
+MIT — see [LICENSE](./LICENSE). The original plugin is © Sébastien Dubois; the changes in Graph Review are © Ray Xie, under the same license.
 
-<!-- other-plugins:start -->
+## Support
 
-## My other Obsidian plugins
+If Graph Review helps you, you can [sponsor me on GitHub](https://github.com/sponsors/RayOct18).
 
-| Plugin                                                                                                        | What it does                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Agentic Resource Discovery Server](https://github.com/dsebastien/obsidian-agentic-resource-discovery-server) | Local-first Agentic Resource Discovery publisher and registry that serves your AI skills and tools to agents over a local HTTP and MCP server |
-| [Book Exporter](https://github.com/dsebastien/obsidian-book-exporter)                                         | Export books (one manifest note + linked chapter notes) to EPUB and PDF via Pandoc                                                            |
-| [Bookshelf Base](https://github.com/dsebastien/obsidian-bookshelf)                                            | Display your notes as a visual bookshelf via a custom Bases view                                                                              |
-| [Dataview Serializer](https://github.com/dsebastien/obsidian-dataview-serializer)                             | Serialize Dataview queries to Markdown, and keep the Markdown representation up to date                                                       |
-| [Expander](https://github.com/dsebastien/obsidian-expander)                                                   | Replace variables across your vault using HTML comment markers. Supports static values and dynamic functions                                  |
-| [Ghost Publish](https://github.com/dsebastien/obsidian-ghost-publish)                                         | Publish your vault notes to a Ghost blog with configurable presets for tags, newsletters, and frontmatter conventions                         |
-| [Hidden Folders Access](https://github.com/dsebastien/obsidian-hidden-folders-access)                         | Index hidden root-level folders (e.g. .claude) so they appear in the file tree, metadata cache, and Bases                                     |
-| [Journal Bases](https://github.com/dsebastien/obsidian-journal-base)                                          | Custom Base views for journaling and periodic reviews                                                                                         |
-| [Kanban Action Planner](https://github.com/dsebastien/obsidian-kanban-action-planner)                         | Render your notes as configurable Kanban boards and calendars inside Bases, with statuses, ordering, relationships, and scheduling            |
-| [Life Tracker](https://github.com/dsebastien/obsidian-life-tracker-base-view)                                 | Capture and visualize the data that matters in your life                                                                                      |
-| [Note Village](https://github.com/dsebastien/obsidian-note-village)                                           | A 2D pixel art village where your notes become villagers you can explore and chat with using AI                                               |
-| [Obsidian Starter Kit](https://github.com/DeveloPassion/obsidian-starter-kit-plugin)                          | Adds strong typing support and powerful automation support for notes                                                                          |
-| [Remarkable Synchronizer](https://github.com/dsebastien/obsidian-remarkable-sync)                             | Connect to the reMarkable cloud, list, download, and sync notebook pages as images                                                            |
-| [Replicate](https://github.com/dsebastien/obsidian-replicate)                                                 | Use AI models with ease via the Replicate.com integration                                                                                     |
-| [REST and MCP server](https://github.com/dsebastien/obsidian-cli-rest)                                        | Exposes CLI commands as RESTful API endpoints and an MCP server for AI tool integration                                                       |
-| [Time Machine](https://github.com/dsebastien/obsidian-time-machine)                                           | Browse, compare, and restore previous versions of your notes using built-in file-recovery snapshots                                           |
-| [Transcriber](https://github.com/dsebastien/obsidian-transcriber)                                             | Transcribe images to markdown using Ollama vision models                                                                                      |
-| [Typefully](https://github.com/dsebastien/obsidian-typefully)                                                 | Publish social media posts with ease using the Typefully integration                                                                          |
-| [Update Time](https://github.com/dsebastien/obsidian-update-time)                                             | Automatically update front matter to include creation and last update times                                                                   |
-
-Everything I build is documented in [my newsletter](https://dsebastien.net/newsletter) and on [my YouTube channel](https://youtube.com/@dsebastien).
-
-<!-- other-plugins:end -->
-
-<!-- support-cta -->
-
-## News & support
-
-To stay up to date about this plugin, Obsidian in general, personal knowledge management and note-taking:
-
-- Subscribe to [my newsletter](https://dsebastien.net/newsletter)
-- Subscribe to [my YouTube channel](https://youtube.com/@dsebastien)
-- Join the [Knowii community](https://www.store.dsebastien.net/product/knowii-community/) and learn to organize your notes and put your knowledge to work, together with fellow knowledge workers
-
-If this plugin is useful to you, here are the best ways to support my work ❤️:
-
-- [Join the Knowii community](https://www.store.dsebastien.net/product/knowii-community/)
-- [Become a GitHub Sponsor](https://github.com/sponsors/dsebastien)
-- [Buy me a coffee](https://www.buymeacoffee.com/dsebastien)
-- [Subscribe to my YouTube channel](https://youtube.com/@dsebastien)
-- [Check out my products](https://store.dsebastien.net)
-
-Found a bug or have an idea? [Open an issue](https://github.com/dsebastien/obsidian-graph-explorer-base-view/issues).
+Found a bug or have an idea? [Open an issue](https://github.com/RayOct18/obsidian-graph-explorer-base-view/issues).

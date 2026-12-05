@@ -219,11 +219,11 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     // ── UI Setup ──────────────────────────────────────────────
 
     private buildUI(): void {
-        this.viewEl = this.containerEl.createDiv({ cls: 'ge-view' })
+        this.viewEl = this.containerEl.createDiv({ cls: 'gr-view' })
         this.viewEl.tabIndex = 0 // focusable for keyboard events
 
         // Graph canvas area
-        const graphArea = this.viewEl.createDiv({ cls: 'ge-graph-area' })
+        const graphArea = this.viewEl.createDiv({ cls: 'gr-graph-area' })
 
         // Canvas
         this.graphCanvas = new GraphCanvas(graphArea, {
@@ -270,14 +270,14 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.addChild(this.quickAdd)
 
         // Left-side panel wrapper (controls + minimap)
-        const leftPanel = graphArea.createDiv({ cls: 'ge-left-panel' })
+        const leftPanel = graphArea.createDiv({ cls: 'gr-left-panel' })
 
         // One button hides or shows the whole left panel; state is saved per view
         const leftToggle = graphArea.createEl('button', {
-            cls: 'ge-left-panel-toggle clickable-icon'
+            cls: 'gr-left-panel-toggle clickable-icon'
         })
         const applyLeftPanelHidden = (hidden: boolean): void => {
-            graphArea.toggleClass('ge-graph-area--left-hidden', hidden)
+            graphArea.toggleClass('gr-graph-area--left-hidden', hidden)
             setIcon(leftToggle, hidden ? 'panel-left-open' : 'panel-left-close')
             const label = hidden
                 ? 'Show graph controls and minimap'
@@ -288,7 +288,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.applyLeftPanelHidden = applyLeftPanelHidden
         applyLeftPanelHidden(this.getLocal('leftPanelHidden') === true)
         this.registerDomEvent(leftToggle, 'click', () => {
-            const hidden = !graphArea.hasClass('ge-graph-area--left-hidden')
+            const hidden = !graphArea.hasClass('gr-graph-area--left-hidden')
             applyLeftPanelHidden(hidden)
             this.setLocal({ leftPanelHidden: hidden })
         })
@@ -409,7 +409,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         // Listen for plugin settings changes
         this.registerDomEvent(
             activeDocument,
-            'graph-explorer:settings-changed' as keyof DocumentEventMap,
+            'graph-review:settings-changed' as keyof DocumentEventMap,
             () => {
                 this.syncConfigToCanvas()
                 this.rebuildGraph()
@@ -817,15 +817,15 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         }
 
         if (this.currentGraphData.nodes.length === 0) {
-            if (!this.viewEl?.querySelector('.ge-empty-state')) {
+            if (!this.viewEl?.querySelector('.gr-empty-state')) {
                 this.viewEl?.createDiv({
-                    cls: 'ge-empty-state',
+                    cls: 'gr-empty-state',
                     text: 'No notes to display'
                 })
             }
             return
         }
-        this.viewEl?.querySelector('.ge-empty-state')?.remove()
+        this.viewEl?.querySelector('.gr-empty-state')?.remove()
 
         const positions = this.getSavedPositions()
         this.pruneStalePositions(positions)
@@ -1137,7 +1137,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     }
 
     private showContextMenu(event: MouseEvent, actions: ContextMenuAction[]): void {
-        const graphArea = this.viewEl?.querySelector('.ge-graph-area')
+        const graphArea = this.viewEl?.querySelector('.gr-graph-area')
         if (!graphArea) return
         const rect = graphArea.getBoundingClientRect()
         this.contextMenu?.show(event.clientX - rect.left, event.clientY - rect.top, actions)
@@ -1730,7 +1730,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             return
         }
         // Don't capture while typing in the side panel editor (Tab, Enter, arrows, Escape)
-        if (e.target instanceof HTMLElement && e.target.closest('.ge-side-panel, .ge-card')) {
+        if (e.target instanceof HTMLElement && e.target.closest('.gr-side-panel, .gr-card')) {
             return
         }
 

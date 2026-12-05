@@ -1,78 +1,47 @@
 import { Setting } from 'obsidian'
 
 /**
- * Single source of truth for the support calls to action shown across every
- * surface of the plugin: the settings tab, the "What's new" dialog, the README
- * and the documentation site. Keep these in sync with `manifest.json`'s
- * `fundingUrl` and with `.github/FUNDING.yml`.
+ * Support and credit links shown in the settings tab and the "What's new" tab.
+ * Keep in sync with `manifest.json`'s `fundingUrl` and `.github/FUNDING.yml`.
  */
-export const KNOWII_COMMUNITY_URL = 'https://www.store.dsebastien.net/product/knowii-community/'
-export const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/dsebastien'
-export const BUY_ME_A_COFFEE_URL = 'https://www.buymeacoffee.com/dsebastien'
-export const YOUTUBE_CHANNEL_URL = 'https://youtube.com/@dsebastien'
-export const NEWSLETTER_URL = 'https://dsebastien.net/newsletter'
+export const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/RayOct18'
+/** The plugin this one grew from; MIT requires keeping its copyright, and it deserves the credit */
+const ORIGINAL_PLUGIN_NAME = 'Graph Explorer Base View'
+export const ORIGINAL_PLUGIN_URL = 'https://github.com/dsebastien/obsidian-graph-explorer-base-view'
 
-/** Renders a Buy me a coffee badge (or anything else) below the settings. */
-export type SupportBadgeRenderer = (containerEl: HTMLElement) => void
-
-/**
- * Renders the shared support section: community, sponsoring and follow calls to
- * action. Every plugin's settings tab delegates to this so the wording and the
- * links stay identical across the whole plugin collection.
- *
- * @param containerEl where to render
- * @param renderBadge optional renderer for the Buy me a coffee badge, called
- * last (the badge asset lives in each plugin, so it is injected)
- */
-export function renderSupportSection(
-    containerEl: HTMLElement,
-    renderBadge?: SupportBadgeRenderer
-): void {
-    new Setting(containerEl).setName('Support').setHeading()
-
-    new Setting(containerEl)
-        .setName('Join the Knowii community')
-        .setDesc(
-            'Learn to organize your notes and put your knowledge to work, together with fellow knowledge workers.'
-        )
-        .addButton((button) => {
-            button
-                .setCta()
-                .setButtonText('Join Knowii')
-                .onClick(() => {
-                    window.open(KNOWII_COMMUNITY_URL)
-                })
-        })
-
+/** Sponsoring, then credit to the original plugin */
+export function renderSupportLinks(containerEl: HTMLElement): void {
     new Setting(containerEl)
         .setName('Support this plugin')
         .setDesc('Your support keeps development and maintenance going ❤️')
         .addButton((button) => {
-            button.setButtonText('GitHub Sponsors').onClick(() => {
-                window.open(GITHUB_SPONSORS_URL)
-            })
+            button
+                .setCta()
+                .setButtonText('GitHub Sponsors')
+                .onClick(() => {
+                    window.open(GITHUB_SPONSORS_URL)
+                })
         })
 
     new Setting(containerEl)
-        .setName('Stay in touch')
+        .setName('Original plugin')
         .setDesc(
-            'Obsidian, personal knowledge management and note-taking, straight to your inbox and feed.'
+            // A product name: the sentence-case lint would lowercase it in a plain string
+            createFragment((f) => {
+                f.appendText(`Built on ${ORIGINAL_PLUGIN_NAME} by Sébastien Dubois.`)
+            })
         )
         .addButton((button) => {
-            button.setButtonText('Newsletter').onClick(() => {
-                window.open(NEWSLETTER_URL)
+            button.setButtonText('View on GitHub').onClick(() => {
+                window.open(ORIGINAL_PLUGIN_URL)
             })
         })
-        .addButton((button) => {
-            button.setButtonText('YouTube').onClick(() => {
-                window.open(YOUTUBE_CHANNEL_URL)
-            })
-        })
+}
 
-    if (renderBadge) {
-        renderBadge(containerEl)
-    }
-
+/** The support section of the settings tab */
+export function renderSupportSection(containerEl: HTMLElement): void {
+    new Setting(containerEl).setName('Support').setHeading()
+    renderSupportLinks(containerEl)
     const spacing = containerEl.createDiv()
     spacing.classList.add('support-header-margin')
 }

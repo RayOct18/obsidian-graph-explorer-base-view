@@ -69,51 +69,51 @@ export class GraphControls extends Component {
             this.callbacks.onSearchChange(query)
         }, 300)
 
-        this.controlsEl = containerEl.createDiv({ cls: 'ge-controls' })
+        this.controlsEl = containerEl.createDiv({ cls: 'gr-controls' })
 
         // Header with collapse toggle
-        const header = this.controlsEl.createDiv({ cls: 'ge-controls__header' })
-        header.createSpan({ text: 'Graph', cls: 'ge-controls__header-title' })
+        const header = this.controlsEl.createDiv({ cls: 'gr-controls__header' })
+        header.createSpan({ text: 'Graph', cls: 'gr-controls__header-title' })
         const collapseBtn = header.createEl('button', {
-            cls: 'ge-controls__collapse-btn clickable-icon',
+            cls: 'gr-controls__collapse-btn clickable-icon',
             attr: { 'title': 'Toggle controls', 'aria-label': 'Toggle controls' }
         })
         collapseBtn.textContent = '\u25B2'
         header.addEventListener('click', () => {
             this.collapsed = !this.collapsed
-            this.bodyEl.toggleClass('ge-controls__body--hidden', this.collapsed)
+            this.bodyEl.toggleClass('gr-controls__body--hidden', this.collapsed)
             collapseBtn.textContent = this.collapsed ? '\u25BC' : '\u25B2'
         })
 
         // Collapsible body
-        this.bodyEl = this.controlsEl.createDiv({ cls: 'ge-controls__body' })
+        this.bodyEl = this.controlsEl.createDiv({ cls: 'gr-controls__body' })
 
         // Search
-        const searchSection = this.bodyEl.createDiv({ cls: 'ge-controls__search' })
+        const searchSection = this.bodyEl.createDiv({ cls: 'gr-controls__search' })
         this.searchInput = searchSection.createEl('input', {
             type: 'search',
             placeholder: 'Search notes...',
-            cls: 'ge-controls__search-input'
+            cls: 'gr-controls__search-input'
         })
 
         // Stats
-        this.statsEl = this.bodyEl.createDiv({ cls: 'ge-controls__stats' })
+        this.statsEl = this.bodyEl.createDiv({ cls: 'gr-controls__stats' })
 
         // Progress bar
-        this.progressEl = this.bodyEl.createDiv({ cls: 'ge-controls__progress' })
+        this.progressEl = this.bodyEl.createDiv({ cls: 'gr-controls__progress' })
 
         // Sliders
-        const slidersSection = this.bodyEl.createDiv({ cls: 'ge-controls__sliders' })
+        const slidersSection = this.bodyEl.createDiv({ cls: 'gr-controls__sliders' })
 
         // Spacing slider
-        const spacingRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
-        spacingRow.createSpan({ text: 'Spacing', cls: 'ge-controls__slider-label' })
+        const spacingRow = slidersSection.createDiv({ cls: 'gr-controls__slider-row' })
+        spacingRow.createSpan({ text: 'Spacing', cls: 'gr-controls__slider-label' })
         this.spacingValue = spacingRow.createSpan({
-            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+            cls: 'gr-controls__slider-value gr-controls__slider-value--hidden'
         })
         this.spacingSlider = spacingRow.createEl('input', {
             type: 'range',
-            cls: 'ge-controls__slider',
+            cls: 'gr-controls__slider',
             attr: {
                 min: String(NODE_SPACING_MIN),
                 max: String(NODE_SPACING_MAX),
@@ -124,14 +124,14 @@ export class GraphControls extends Component {
         this.spacingSlider.value = String(DEFAULT_SETTINGS.nodeSpacing)
 
         // Link pull slider: how tightly linked notes cluster
-        const linkRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
-        linkRow.createSpan({ text: 'Link', cls: 'ge-controls__slider-label' })
+        const linkRow = slidersSection.createDiv({ cls: 'gr-controls__slider-row' })
+        linkRow.createSpan({ text: 'Link', cls: 'gr-controls__slider-label' })
         this.linkValue = linkRow.createSpan({
-            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+            cls: 'gr-controls__slider-value gr-controls__slider-value--hidden'
         })
         this.linkSlider = linkRow.createEl('input', {
             type: 'range',
-            cls: 'ge-controls__slider',
+            cls: 'gr-controls__slider',
             attr: {
                 min: String(LINK_PULL_MIN),
                 max: String(LINK_PULL_MAX),
@@ -142,40 +142,40 @@ export class GraphControls extends Component {
         this.linkSlider.value = String(LINK_PULL_DEFAULT)
 
         // Scale slider
-        const scaleRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
-        scaleRow.createSpan({ text: 'Size', cls: 'ge-controls__slider-label' })
+        const scaleRow = slidersSection.createDiv({ cls: 'gr-controls__slider-row' })
+        scaleRow.createSpan({ text: 'Size', cls: 'gr-controls__slider-label' })
         this.scaleValue = scaleRow.createSpan({
-            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+            cls: 'gr-controls__slider-value gr-controls__slider-value--hidden'
         })
         this.scaleSlider = scaleRow.createEl('input', {
             type: 'range',
-            cls: 'ge-controls__slider',
+            cls: 'gr-controls__slider',
             attr: { min: '20', max: '300', step: '10', title: 'Node size' }
         })
         this.scaleSlider.value = String(DISPLAY_SCALE_DEFAULT)
 
         // Text scale slider
-        const textRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
-        textRow.createSpan({ text: 'Text', cls: 'ge-controls__slider-label' })
+        const textRow = slidersSection.createDiv({ cls: 'gr-controls__slider-row' })
+        textRow.createSpan({ text: 'Text', cls: 'gr-controls__slider-label' })
         this.textValue = textRow.createSpan({
-            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+            cls: 'gr-controls__slider-value gr-controls__slider-value--hidden'
         })
         this.textSlider = textRow.createEl('input', {
             type: 'range',
-            cls: 'ge-controls__slider',
+            cls: 'gr-controls__slider',
             attr: { min: '20', max: '300', step: '10', title: 'Label size' }
         })
         this.textSlider.value = String(DISPLAY_SCALE_DEFAULT)
 
         // Card text size slider (px)
-        const cardFontRow = slidersSection.createDiv({ cls: 'ge-controls__slider-row' })
-        cardFontRow.createSpan({ text: 'Card', cls: 'ge-controls__slider-label' })
+        const cardFontRow = slidersSection.createDiv({ cls: 'gr-controls__slider-row' })
+        cardFontRow.createSpan({ text: 'Card', cls: 'gr-controls__slider-label' })
         this.cardFontValue = cardFontRow.createSpan({
-            cls: 'ge-controls__slider-value ge-controls__slider-value--hidden'
+            cls: 'gr-controls__slider-value gr-controls__slider-value--hidden'
         })
         this.cardFontSlider = cardFontRow.createEl('input', {
             type: 'range',
-            cls: 'ge-controls__slider',
+            cls: 'gr-controls__slider',
             attr: {
                 min: String(CARD_FONT_SIZE_MIN),
                 max: String(CARD_FONT_SIZE_MAX),
@@ -187,7 +187,7 @@ export class GraphControls extends Component {
 
         const resetBtn = slidersSection.createEl('button', {
             text: 'Reset',
-            cls: 'ge-controls__slider-reset',
+            cls: 'gr-controls__slider-reset',
             attr: { title: 'Reset spacing, link, size, text and card sliders to their defaults' }
         })
         this.registerDomEvent(resetBtn, 'click', () => {
@@ -195,9 +195,9 @@ export class GraphControls extends Component {
         })
 
         // Explored filter
-        const filterSection = this.bodyEl.createDiv({ cls: 'ge-controls__filter' })
-        filterSection.createDiv({ cls: 'ge-controls__filter-label', text: 'Show:' })
-        const filterBtns = filterSection.createDiv({ cls: 'ge-controls__filter-buttons' })
+        const filterSection = this.bodyEl.createDiv({ cls: 'gr-controls__filter' })
+        filterSection.createDiv({ cls: 'gr-controls__filter-label', text: 'Show:' })
+        const filterBtns = filterSection.createDiv({ cls: 'gr-controls__filter-buttons' })
 
         const filters: { key: ExploredFilter; label: string; tooltip: string }[] = [
             { key: 'all', label: 'All', tooltip: 'Show all notes' },
@@ -208,7 +208,7 @@ export class GraphControls extends Component {
         for (const f of filters) {
             const btn = filterBtns.createEl('button', {
                 text: f.label,
-                cls: `ge-controls__filter-btn${f.key === 'all' ? ' ge-controls__filter-btn--active' : ''}`,
+                cls: `gr-controls__filter-btn${f.key === 'all' ? ' gr-controls__filter-btn--active' : ''}`,
                 attr: { 'data-filter': f.key, 'title': f.tooltip }
             })
             this.registerDomEvent(btn, 'click', () => {
@@ -218,11 +218,11 @@ export class GraphControls extends Component {
 
         // Batch actions (hidden by default)
         this.batchActionsEl = this.bodyEl.createDiv({
-            cls: 'ge-controls__batch ge-controls__batch--hidden'
+            cls: 'gr-controls__batch gr-controls__batch--hidden'
         })
         const batchToggleBtn = this.batchActionsEl.createEl('button', {
             text: 'Toggle explored',
-            cls: 'ge-controls__batch-btn',
+            cls: 'gr-controls__batch-btn',
             attr: { title: 'Toggle explored status on all selected nodes' }
         })
         this.registerDomEvent(batchToggleBtn, 'click', () => {
@@ -231,7 +231,7 @@ export class GraphControls extends Component {
 
         const batchGroupBtn = this.batchActionsEl.createEl('button', {
             text: 'Group\u2026',
-            cls: 'ge-controls__batch-btn',
+            cls: 'gr-controls__batch-btn',
             attr: { title: 'Make a group of the selected nodes, or add them to a group' }
         })
         this.registerDomEvent(batchGroupBtn, 'click', (e) => {
@@ -239,7 +239,7 @@ export class GraphControls extends Component {
         })
 
         const batchMaturitySelect = this.batchActionsEl.createEl('select', {
-            cls: 'ge-controls__batch-maturity-select',
+            cls: 'gr-controls__batch-maturity-select',
             attr: { title: 'Set maturity level on all selected nodes' }
         })
         batchMaturitySelect.createEl('option', { text: 'Set maturity\u2026', value: '' })
@@ -270,12 +270,12 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.spacingSlider, 'input', () => {
             const val = parseInt(this.spacingSlider.value, 10)
             this.spacingValue.textContent = String(val)
-            this.spacingValue.removeClass('ge-controls__slider-value--hidden')
+            this.spacingValue.removeClass('gr-controls__slider-value--hidden')
             this.callbacks.onNodeSpacingChange(val)
         })
         this.registerDomEvent(this.spacingSlider, 'change', () => {
             window.setTimeout(() => {
-                this.spacingValue.addClass('ge-controls__slider-value--hidden')
+                this.spacingValue.addClass('gr-controls__slider-value--hidden')
             }, 800)
         })
 
@@ -283,12 +283,12 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.linkSlider, 'input', () => {
             const val = parseInt(this.linkSlider.value, 10)
             this.linkValue.textContent = `${val}%`
-            this.linkValue.removeClass('ge-controls__slider-value--hidden')
+            this.linkValue.removeClass('gr-controls__slider-value--hidden')
             this.callbacks.onLinkPullChange(val)
         })
         this.registerDomEvent(this.linkSlider, 'change', () => {
             window.setTimeout(() => {
-                this.linkValue.addClass('ge-controls__slider-value--hidden')
+                this.linkValue.addClass('gr-controls__slider-value--hidden')
             }, 800)
         })
 
@@ -296,12 +296,12 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.scaleSlider, 'input', () => {
             const val = parseInt(this.scaleSlider.value, 10)
             this.scaleValue.textContent = `${val}%`
-            this.scaleValue.removeClass('ge-controls__slider-value--hidden')
+            this.scaleValue.removeClass('gr-controls__slider-value--hidden')
             this.callbacks.onNodeScaleChange(val)
         })
         this.registerDomEvent(this.scaleSlider, 'change', () => {
             window.setTimeout(() => {
-                this.scaleValue.addClass('ge-controls__slider-value--hidden')
+                this.scaleValue.addClass('gr-controls__slider-value--hidden')
             }, 800)
         })
 
@@ -309,12 +309,12 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.textSlider, 'input', () => {
             const val = parseInt(this.textSlider.value, 10)
             this.textValue.textContent = `${val}%`
-            this.textValue.removeClass('ge-controls__slider-value--hidden')
+            this.textValue.removeClass('gr-controls__slider-value--hidden')
             this.callbacks.onTextScaleChange(val)
         })
         this.registerDomEvent(this.textSlider, 'change', () => {
             window.setTimeout(() => {
-                this.textValue.addClass('ge-controls__slider-value--hidden')
+                this.textValue.addClass('gr-controls__slider-value--hidden')
             }, 800)
         })
 
@@ -322,12 +322,12 @@ export class GraphControls extends Component {
         this.registerDomEvent(this.cardFontSlider, 'input', () => {
             const val = parseInt(this.cardFontSlider.value, 10)
             this.cardFontValue.textContent = `${val}px`
-            this.cardFontValue.removeClass('ge-controls__slider-value--hidden')
+            this.cardFontValue.removeClass('gr-controls__slider-value--hidden')
             this.callbacks.onCardFontSizeChange(val)
         })
         this.registerDomEvent(this.cardFontSlider, 'change', () => {
             window.setTimeout(() => {
-                this.cardFontValue.addClass('ge-controls__slider-value--hidden')
+                this.cardFontValue.addClass('gr-controls__slider-value--hidden')
             }, 800)
         })
     }
@@ -340,35 +340,35 @@ export class GraphControls extends Component {
         this.statsEl.empty()
         this.statsEl.createSpan({
             text: `${stats.totalNodes} notes`,
-            cls: 'ge-controls__stat'
+            cls: 'gr-controls__stat'
         })
         this.statsEl.createSpan({
             text: `${stats.totalLinks} links`,
-            cls: 'ge-controls__stat'
+            cls: 'gr-controls__stat'
         })
         this.statsEl.createSpan({
             text: `${stats.exploredCount}/${stats.exploredCount + stats.unexploredCount} explored`,
-            cls: 'ge-controls__stat'
+            cls: 'gr-controls__stat'
         })
         if (stats.frontierCount > 0) {
             this.statsEl.createSpan({
                 text: `${stats.frontierCount} frontier`,
-                cls: 'ge-controls__stat ge-controls__stat--frontier'
+                cls: 'gr-controls__stat gr-controls__stat--frontier'
             })
         }
 
         this.progressEl.empty()
         if (stats.exploredCount + stats.unexploredCount > 0) {
             const barContainer = this.progressEl.createDiv({
-                cls: 'ge-controls__progress-bar'
+                cls: 'gr-controls__progress-bar'
             })
             const fill = barContainer.createDiv({
-                cls: 'ge-controls__progress-fill'
+                cls: 'gr-controls__progress-fill'
             })
             fill.style.width = `${stats.coveragePercent}%`
             this.progressEl.createSpan({
                 text: `${stats.coveragePercent}% explored`,
-                cls: 'ge-controls__progress-label'
+                cls: 'gr-controls__progress-label'
             })
             this.renderConfidenceDistribution(stats)
             this.renderMaturityDistribution(stats)
@@ -381,14 +381,14 @@ export class GraphControls extends Component {
         if (!hasAnyConfidence) return
 
         const distEl = this.progressEl.createDiv({
-            cls: 'ge-controls__confidence-dist'
+            cls: 'gr-controls__confidence-dist'
         })
         for (const level of confidenceLevels) {
             const count = stats.confidenceDistribution[level]
             if (count > 0) {
                 distEl.createSpan({
                     text: `${count}`,
-                    cls: `ge-controls__confidence-dot ge-controls__confidence-dot--${level}`,
+                    cls: `gr-controls__confidence-dot gr-controls__confidence-dot--${level}`,
                     attr: { title: `${level}: ${count}` }
                 })
             }
@@ -401,14 +401,14 @@ export class GraphControls extends Component {
         if (!hasAnyMaturity) return
 
         const distEl = this.progressEl.createDiv({
-            cls: 'ge-controls__maturity-dist'
+            cls: 'gr-controls__maturity-dist'
         })
         for (const level of maturityLevels) {
             const count = stats.maturityDistribution[level]
             if (count > 0) {
                 distEl.createSpan({
                     text: `${count}`,
-                    cls: `ge-controls__maturity-dot ge-controls__maturity-dot--${level}`,
+                    cls: `gr-controls__maturity-dot gr-controls__maturity-dot--${level}`,
                     attr: { title: `${level}: ${count}` }
                 })
             }
@@ -416,7 +416,7 @@ export class GraphControls extends Component {
         if (stats.graduatedCount > 0) {
             distEl.createSpan({
                 text: `${stats.graduatedCount}`,
-                cls: 'ge-controls__maturity-dot ge-controls__maturity-dot--graduated',
+                cls: 'gr-controls__maturity-dot gr-controls__maturity-dot--graduated',
                 attr: { title: `graduated: ${stats.graduatedCount}` }
             })
         }
@@ -424,13 +424,13 @@ export class GraphControls extends Component {
 
     setFilter(filter: ExploredFilter): void {
         this.currentFilter = filter
-        const buttons = this.controlsEl.querySelectorAll('.ge-controls__filter-btn')
+        const buttons = this.controlsEl.querySelectorAll('.gr-controls__filter-btn')
         buttons.forEach((btn) => {
             const el = btn as HTMLElement
             if (el.dataset['filter'] === filter) {
-                el.addClass('ge-controls__filter-btn--active')
+                el.addClass('gr-controls__filter-btn--active')
             } else {
-                el.removeClass('ge-controls__filter-btn--active')
+                el.removeClass('gr-controls__filter-btn--active')
             }
         })
         this.callbacks.onExploredFilterChange(filter)
@@ -462,18 +462,18 @@ export class GraphControls extends Component {
 
     setBatchSelectionCount(count: number): void {
         if (count > 0) {
-            this.batchActionsEl.removeClass('ge-controls__batch--hidden')
-            const label = this.batchActionsEl.querySelector('.ge-controls__batch-label')
+            this.batchActionsEl.removeClass('gr-controls__batch--hidden')
+            const label = this.batchActionsEl.querySelector('.gr-controls__batch-label')
             if (label) {
                 label.textContent = `${count} selected`
             } else {
                 this.batchActionsEl.createSpan({
                     text: `${count} selected`,
-                    cls: 'ge-controls__batch-label'
+                    cls: 'gr-controls__batch-label'
                 })
             }
         } else {
-            this.batchActionsEl.addClass('ge-controls__batch--hidden')
+            this.batchActionsEl.addClass('gr-controls__batch--hidden')
         }
     }
 }

@@ -41,24 +41,24 @@ export class GraphMinimap extends Component {
         this.callbacks = callbacks
 
         // Wrapper
-        this.containerEl = parentEl.createDiv({ cls: 'ge-minimap' })
+        this.containerEl = parentEl.createDiv({ cls: 'gr-minimap' })
 
         // Header with collapse toggle
-        const header = this.containerEl.createDiv({ cls: 'ge-minimap__header' })
-        header.createSpan({ text: 'Minimap', cls: 'ge-minimap__title' })
+        const header = this.containerEl.createDiv({ cls: 'gr-minimap__header' })
+        header.createSpan({ text: 'Minimap', cls: 'gr-minimap__title' })
         const collapseBtn = header.createEl('button', {
-            cls: 'ge-minimap__collapse-btn clickable-icon',
+            cls: 'gr-minimap__collapse-btn clickable-icon',
             attr: { 'aria-label': 'Toggle minimap', 'title': 'Toggle minimap' }
         })
         collapseBtn.textContent = '\u25BC'
         this.registerDomEvent(header, 'click', () => {
             this.collapsed = !this.collapsed
-            this.canvas.toggleClass('ge-minimap__canvas--hidden', this.collapsed)
+            this.canvas.toggleClass('gr-minimap__canvas--hidden', this.collapsed)
             collapseBtn.textContent = this.collapsed ? '\u25B2' : '\u25BC'
         })
 
         // Canvas
-        this.canvas = this.containerEl.createEl('canvas', { cls: 'ge-minimap__canvas' })
+        this.canvas = this.containerEl.createEl('canvas', { cls: 'gr-minimap__canvas' })
         this.canvas.width = MINIMAP_WIDTH * 2 // 2x for retina
         this.canvas.height = MINIMAP_HEIGHT * 2
         this.canvas.style.width = `${MINIMAP_WIDTH}px`

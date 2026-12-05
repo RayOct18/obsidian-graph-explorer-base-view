@@ -57,14 +57,14 @@ export class GraphSidePanel extends Component {
         this.app = app
         this.callbacks = callbacks
 
-        this.panelEl = containerEl.createDiv({ cls: 'ge-side-panel ge-side-panel--hidden' })
+        this.panelEl = containerEl.createDiv({ cls: 'gr-side-panel gr-side-panel--hidden' })
 
         // Resize handle
-        const resizeHandle = this.panelEl.createDiv({ cls: 'ge-side-panel__resize-handle' })
+        const resizeHandle = this.panelEl.createDiv({ cls: 'gr-side-panel__resize-handle' })
         this.setupResize(resizeHandle)
 
-        this.headerEl = this.panelEl.createDiv({ cls: 'ge-side-panel__header' })
-        this.contentEl = this.panelEl.createDiv({ cls: 'ge-side-panel__content' })
+        this.headerEl = this.panelEl.createDiv({ cls: 'gr-side-panel__header' })
+        this.contentEl = this.panelEl.createDiv({ cls: 'gr-side-panel__content' })
         this.compare = new SidePanelCompare(
             this.panelEl,
             this.app,
@@ -89,7 +89,7 @@ export class GraphSidePanel extends Component {
 
     private setLowerActive(active: boolean): void {
         this.lowerActive = active
-        this.panelEl.toggleClass('ge-side-panel--lower-active', active)
+        this.panelEl.toggleClass('gr-side-panel--lower-active', active)
     }
 
     /** Opens `file` in the lower half of the panel (the panel must be open). */
@@ -124,11 +124,11 @@ export class GraphSidePanel extends Component {
 
         // Frontier nodes have no file
         if (node.frontier) {
-            this.panelEl.removeClass('ge-side-panel--hidden')
+            this.panelEl.removeClass('gr-side-panel--hidden')
             this.renderHeader(node)
             this.clearContent()
             this.contentEl.createDiv({
-                cls: 'ge-side-panel__frontier-notice',
+                cls: 'gr-side-panel__frontier-notice',
                 text: 'This note does not exist yet. It is referenced by other notes in the graph.'
             })
             return
@@ -137,7 +137,7 @@ export class GraphSidePanel extends Component {
         const file = this.app.vault.getAbstractFileByPath(node.id)
         if (!(file instanceof TFile)) return
 
-        this.panelEl.removeClass('ge-side-panel--hidden')
+        this.panelEl.removeClass('gr-side-panel--hidden')
         this.renderHeader(node)
         if (this.mode === 'edit' && (await this.renderEditor(file, token))) return
         if (token !== this.renderToken) return
@@ -148,7 +148,7 @@ export class GraphSidePanel extends Component {
         this.renderToken++
         void this.compare.close()
         this.setLowerActive(false)
-        this.panelEl.addClass('ge-side-panel--hidden')
+        this.panelEl.addClass('gr-side-panel--hidden')
         this.currentNode = null
         void this.disposeEditor()
         this.clearContent()
@@ -164,7 +164,7 @@ export class GraphSidePanel extends Component {
     }
 
     isVisible(): boolean {
-        return !this.panelEl.hasClass('ge-side-panel--hidden')
+        return !this.panelEl.hasClass('gr-side-panel--hidden')
     }
 
     getCurrentNode(): GraphNode | null {
@@ -200,14 +200,14 @@ export class GraphSidePanel extends Component {
         const onMouseUp = () => {
             activeDocument.removeEventListener('mousemove', onMouseMove)
             activeDocument.removeEventListener('mouseup', onMouseUp)
-            activeDocument.body.removeClass('ge-resizing')
+            activeDocument.body.removeClass('gr-resizing')
         }
 
         handle.addEventListener('mousedown', (e: MouseEvent) => {
             e.preventDefault()
             startX = e.clientX
             startWidth = this.panelEl.getBoundingClientRect().width
-            activeDocument.body.addClass('ge-resizing')
+            activeDocument.body.addClass('gr-resizing')
             activeDocument.addEventListener('mousemove', onMouseMove)
             activeDocument.addEventListener('mouseup', onMouseUp)
         })
@@ -217,15 +217,15 @@ export class GraphSidePanel extends Component {
         this.headerEl.empty()
 
         // Row 1: Title + close
-        const titleRow = this.headerEl.createDiv({ cls: 'ge-side-panel__title-row' })
-        const titleEl = titleRow.createDiv({ cls: 'ge-side-panel__title' })
+        const titleRow = this.headerEl.createDiv({ cls: 'gr-side-panel__title-row' })
+        const titleEl = titleRow.createDiv({ cls: 'gr-side-panel__title' })
         const nameEl = titleEl.createSpan({
             text: node.name,
-            cls: 'ge-side-panel__name',
+            cls: 'gr-side-panel__name',
             attr: { title: 'Click to open in new tab' }
         })
         if (!node.frontier) {
-            nameEl.addClass('ge-side-panel__name--clickable')
+            nameEl.addClass('gr-side-panel__name--clickable')
             nameEl.addEventListener('click', () => {
                 const file = this.app.vault.getAbstractFileByPath(node.id)
                 if (file instanceof TFile) {
@@ -236,7 +236,7 @@ export class GraphSidePanel extends Component {
 
         const file = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
         const noteFile = file instanceof TFile ? file : null
-        const headerBtn = 'ge-side-panel__close clickable-icon'
+        const headerBtn = 'gr-side-panel__close clickable-icon'
         const randomBtn = createIconButton(titleRow, {
             icon: 'shuffle',
             title: 'Next random note to review',
@@ -266,7 +266,7 @@ export class GraphSidePanel extends Component {
             const pathEl = this.headerEl.createDiv({
                 text:
                     noteFile.parent && !noteFile.parent.isRoot() ? `${noteFile.parent.path}/` : '/',
-                cls: 'ge-side-panel__path',
+                cls: 'gr-side-panel__path',
                 attr: { title: `Copy path: ${noteFile.path}` }
             })
             this.registerDomEvent(pathEl, 'click', () => {
@@ -278,19 +278,19 @@ export class GraphSidePanel extends Component {
         }
 
         // Row 3: Badges/pills
-        const badgesEl = this.headerEl.createDiv({ cls: 'ge-side-panel__badges' })
+        const badgesEl = this.headerEl.createDiv({ cls: 'gr-side-panel__badges' })
 
         if (node.external) {
             badgesEl.createSpan({
                 text: 'external',
-                cls: 'ge-side-panel__badge ge-side-panel__external-badge',
+                cls: 'gr-side-panel__badge gr-side-panel__external-badge',
                 attr: { title: 'This note is outside the current Base filter' }
             })
         }
         if (node.frontier) {
             badgesEl.createSpan({
                 text: 'frontier',
-                cls: 'ge-side-panel__badge ge-side-panel__frontier-badge',
+                cls: 'gr-side-panel__badge gr-side-panel__frontier-badge',
                 attr: { title: 'This note does not exist yet (unresolved link)' }
             })
         }
@@ -303,7 +303,7 @@ export class GraphSidePanel extends Component {
             }
             badgesEl.createSpan({
                 text: node.wikiRole.replace(/_/g, ' '),
-                cls: `ge-side-panel__badge ge-side-panel__role-badge ge-side-panel__role-badge--${node.wikiRole}`,
+                cls: `gr-side-panel__badge gr-side-panel__role-badge gr-side-panel__role-badge--${node.wikiRole}`,
                 attr: { title: roleDescriptions[node.wikiRole] ?? node.wikiRole }
             })
         }
@@ -316,14 +316,14 @@ export class GraphSidePanel extends Component {
             }
             badgesEl.createSpan({
                 text: node.confidence,
-                cls: `ge-side-panel__badge ge-side-panel__confidence-badge ge-side-panel__confidence-badge--${node.confidence}`,
+                cls: `gr-side-panel__badge gr-side-panel__confidence-badge gr-side-panel__confidence-badge--${node.confidence}`,
                 attr: { title: confDescriptions[node.confidence] ?? node.confidence }
             })
         }
         if (node.graduatedNotes.length > 0) {
             badgesEl.createSpan({
                 text: `${node.graduatedNotes.length} graduated`,
-                cls: 'ge-side-panel__badge ge-side-panel__graduated-badge',
+                cls: 'gr-side-panel__badge gr-side-panel__graduated-badge',
                 attr: {
                     title: `Graduated notes: ${node.graduatedNotes.join(', ')}`
                 }
@@ -332,14 +332,14 @@ export class GraphSidePanel extends Component {
         if (node.explored && !node.external && !node.frontier) {
             badgesEl.createSpan({
                 text: 'explored',
-                cls: 'ge-side-panel__badge ge-side-panel__explored-badge',
+                cls: 'gr-side-panel__badge gr-side-panel__explored-badge',
                 attr: { title: 'Marked as explored (change it in the ⋯ menu)' }
             })
         }
         if (node.maturity !== 'unknown' && !node.external && !node.frontier) {
             badgesEl.createSpan({
                 text: node.maturity,
-                cls: `ge-side-panel__badge ge-side-panel__maturity-badge ge-side-panel__maturity-select--${node.maturity}`,
+                cls: `gr-side-panel__badge gr-side-panel__maturity-badge gr-side-panel__maturity-select--${node.maturity}`,
                 attr: { title: 'Maturity (change it in the ⋯ menu)' }
             })
         }
@@ -347,30 +347,30 @@ export class GraphSidePanel extends Component {
             for (const tag of node.tags.slice(0, 5)) {
                 badgesEl.createSpan({
                     text: tag,
-                    cls: 'ge-side-panel__badge ge-side-panel__tag',
+                    cls: 'gr-side-panel__badge gr-side-panel__tag',
                     attr: { title: `Tag: ${tag}` }
                 })
             }
         }
 
         // Row 4: Edit, and the review buttons on the right
-        const actionsEl = this.headerEl.createDiv({ cls: 'ge-side-panel__actions' })
+        const actionsEl = this.headerEl.createDiv({ cls: 'gr-side-panel__actions' })
 
         if (noteFile && canEmbedEditor(this.app, noteFile)) {
             const editing = this.mode === 'edit'
             const editBtn = createIconButton(actionsEl, {
                 icon: editing ? 'book-open' : 'pencil',
                 title: editing ? 'Show rendered note' : 'Edit note in panel',
-                cls: 'ge-side-panel__edit-btn'
+                cls: 'gr-side-panel__edit-btn'
             })
-            if (editing) editBtn.addClass('ge-side-panel__edit-btn--active')
+            if (editing) editBtn.addClass('gr-side-panel__edit-btn--active')
             this.registerDomEvent(editBtn, 'click', () => this.toggleMode())
         }
 
         if (noteFile) {
-            const reviewEl = actionsEl.createDiv({ cls: 'ge-side-panel__review' })
+            const reviewEl = actionsEl.createDiv({ cls: 'gr-side-panel__review' })
             const reviewBtn = (icon: string, label: string, title: string): HTMLButtonElement =>
-                createIconButton(reviewEl, { icon, label, title, cls: 'ge-side-panel__edit-btn' })
+                createIconButton(reviewEl, { icon, label, title, cls: 'gr-side-panel__edit-btn' })
             const reviewedBtn = reviewBtn('calendar-check', 'Reviewed', 'Mark as reviewed today')
             this.registerDomEvent(reviewedBtn, 'click', () =>
                 this.callbacks.onMarkReviewed(noteFile)
@@ -492,7 +492,7 @@ export class GraphSidePanel extends Component {
     private async renderEditor(file: TFile, token: number): Promise<boolean> {
         this.clearContent()
         const holder = this.contentEl.createDiv({
-            cls: 'ge-side-panel__editor markdown-embed'
+            cls: 'gr-side-panel__editor markdown-embed'
         })
         const embed = createMarkdownEmbed(this.app, holder, file)
         if (!embed) {

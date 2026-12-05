@@ -34,17 +34,17 @@ export class SidePanelCompare extends Component {
         private onFocus: () => void
     ) {
         super()
-        const splitter = panelEl.createDiv({ cls: 'ge-side-panel__splitter ge-compare--hidden' })
-        this.rootEl = panelEl.createDiv({ cls: 'ge-side-panel__compare ge-compare--hidden' })
-        const header = this.rootEl.createDiv({ cls: 'ge-side-panel__compare-header' })
-        this.titleEl = header.createSpan({ cls: 'ge-side-panel__compare-title' })
+        const splitter = panelEl.createDiv({ cls: 'gr-side-panel__splitter gr-compare--hidden' })
+        this.rootEl = panelEl.createDiv({ cls: 'gr-side-panel__compare gr-compare--hidden' })
+        const header = this.rootEl.createDiv({ cls: 'gr-side-panel__compare-header' })
+        this.titleEl = header.createSpan({ cls: 'gr-side-panel__compare-title' })
         const closeBtn = createIconButton(header, {
             icon: 'x',
             title: 'Close the lower note',
-            cls: 'ge-side-panel__compare-close clickable-icon'
+            cls: 'gr-side-panel__compare-close clickable-icon'
         })
         this.registerDomEvent(closeBtn, 'click', () => this.onClose())
-        this.bodyEl = this.rootEl.createDiv({ cls: 'ge-side-panel__compare-body' })
+        this.bodyEl = this.rootEl.createDiv({ cls: 'gr-side-panel__compare-body' })
         this.registerDomEvent(this.rootEl, 'focusin', () => this.onFocus())
         this.setupSplitter(splitter)
     }
@@ -71,7 +71,7 @@ export class SidePanelCompare extends Component {
         this.setVisible(true)
         this.bodyEl.empty()
 
-        const holder = this.bodyEl.createDiv({ cls: 'ge-side-panel__editor markdown-embed' })
+        const holder = this.bodyEl.createDiv({ cls: 'gr-side-panel__editor markdown-embed' })
         const embed = createMarkdownEmbed(this.app, holder, file)
         if (!embed) {
             holder.setText('This Obsidian version does not expose the embedded editor.')
@@ -103,9 +103,9 @@ export class SidePanelCompare extends Component {
     }
 
     private setVisible(visible: boolean): void {
-        this.panelEl.toggleClass('ge-side-panel--split', visible)
+        this.panelEl.toggleClass('gr-side-panel--split', visible)
         for (const el of [this.rootEl, this.rootEl.previousElementSibling]) {
-            el?.toggleClass('ge-compare--hidden', !visible)
+            el?.toggleClass('gr-compare--hidden', !visible)
         }
         this.applyHeight()
     }
@@ -148,9 +148,9 @@ export class SidePanelCompare extends Component {
             const onUp = (): void => {
                 activeDocument.removeEventListener('mousemove', onMove)
                 activeDocument.removeEventListener('mouseup', onUp)
-                activeDocument.body.removeClass('ge-resizing-row')
+                activeDocument.body.removeClass('gr-resizing-row')
             }
-            activeDocument.body.addClass('ge-resizing-row')
+            activeDocument.body.addClass('gr-resizing-row')
             activeDocument.addEventListener('mousemove', onMove)
             activeDocument.addEventListener('mouseup', onUp)
         })

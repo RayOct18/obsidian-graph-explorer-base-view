@@ -23,7 +23,7 @@ export class GraphContextMenu extends Component {
 
     constructor(containerEl: HTMLElement) {
         super()
-        this.menuEl = containerEl.createDiv({ cls: 'ge-context-menu ge-context-menu--hidden' })
+        this.menuEl = containerEl.createDiv({ cls: 'gr-context-menu gr-context-menu--hidden' })
     }
 
     override onunload(): void {
@@ -33,7 +33,7 @@ export class GraphContextMenu extends Component {
 
     show(x: number, y: number, actions: ContextMenuAction[]): void {
         this.menuEl.empty()
-        this.menuEl.removeClass('ge-context-menu--hidden')
+        this.menuEl.removeClass('gr-context-menu--hidden')
 
         // Position with boundary check
         this.menuEl.style.left = `${x}px`
@@ -87,17 +87,17 @@ export class GraphContextMenu extends Component {
         group: Omit<ContextMenuItem, 'callback'> & { submenu: ContextMenuItem[] }
     ): void {
         const row = this.createRow(parent, group)
-        row.addClass('ge-context-menu__item--group')
-        row.createSpan({ cls: 'ge-context-menu__chevron', text: '\u203A' })
-        const sub = row.createDiv({ cls: 'ge-context-menu ge-context-menu__submenu' })
+        row.addClass('gr-context-menu__item--group')
+        row.createSpan({ cls: 'gr-context-menu__chevron', text: '\u203A' })
+        const sub = row.createDiv({ cls: 'gr-context-menu gr-context-menu__submenu' })
         for (const item of group.submenu) this.renderItem(sub, item)
 
         // Opens to the left when there is no room on the right
         row.addEventListener('mouseenter', () => {
-            sub.removeClass('ge-context-menu__submenu--left')
+            sub.removeClass('gr-context-menu__submenu--left')
             const area = this.menuEl.parentElement?.getBoundingClientRect()
             if (area && sub.getBoundingClientRect().right > area.right) {
-                sub.addClass('ge-context-menu__submenu--left')
+                sub.addClass('gr-context-menu__submenu--left')
             }
         })
         row.addEventListener('click', (e) => e.stopPropagation())
@@ -105,20 +105,20 @@ export class GraphContextMenu extends Component {
 
     private createRow(parent: HTMLElement, action: Omit<ContextMenuItem, 'callback'>): HTMLElement {
         const row = parent.createDiv({
-            cls: `ge-context-menu__item${action.disabled ? ' ge-context-menu__item--disabled' : ''}`
+            cls: `gr-context-menu__item${action.disabled ? ' gr-context-menu__item--disabled' : ''}`
         })
-        if (action.icon) row.createSpan({ cls: 'ge-context-menu__icon', text: action.icon })
-        row.createSpan({ cls: 'ge-context-menu__label', text: action.label })
+        if (action.icon) row.createSpan({ cls: 'gr-context-menu__icon', text: action.icon })
+        row.createSpan({ cls: 'gr-context-menu__label', text: action.label })
         return row
     }
 
     hide(): void {
-        this.menuEl.addClass('ge-context-menu--hidden')
+        this.menuEl.addClass('gr-context-menu--hidden')
         this.removeDismissHandler()
     }
 
     isVisible(): boolean {
-        return !this.menuEl.hasClass('ge-context-menu--hidden')
+        return !this.menuEl.hasClass('gr-context-menu--hidden')
     }
 
     private removeDismissHandler(): void {

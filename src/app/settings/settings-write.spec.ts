@@ -92,7 +92,7 @@ describe('updateSettings', () => {
         release()
         await pending
         expect(plugin.settings.showFrontierDefault).toBe(!DEFAULT_SETTINGS.showFrontierDefault)
-        expect(dispatched).toEqual(['graph-explorer:settings-changed'])
+        expect(dispatched).toEqual(['graph-review:settings-changed'])
     })
 
     test('leaves memory untouched and fires no event when persistence fails', async () => {

@@ -30,7 +30,7 @@ export class NewNoteModal extends Modal {
             })
             window.setTimeout(() => text.inputEl.focus(), 0)
         })
-        this.errorEl = this.contentEl.createDiv({ cls: 'ge-new-note-error' })
+        this.errorEl = this.contentEl.createDiv({ cls: 'gr-new-note-error' })
         new Setting(this.contentEl).addButton((button) =>
             button
                 .setButtonText('Create')

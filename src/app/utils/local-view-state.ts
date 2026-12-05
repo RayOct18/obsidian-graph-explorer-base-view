@@ -23,7 +23,7 @@ export const LOCAL_VIEW_KEYS: readonly LocalViewKey[] = [
 ]
 
 export function localViewStateKey(basePath: string, viewName: string): string {
-    return `graph-explorer-view:${basePath}#${viewName}`
+    return `graph-review-view:${basePath}#${viewName}`
 }
 
 /** Reads a stored state, keeping only fields of the right type. */

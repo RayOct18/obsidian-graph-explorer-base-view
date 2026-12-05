@@ -29,7 +29,7 @@ export class GraphExplorerPlugin extends Plugin {
         this.noteReview.register()
         // Ctrl/Cmd + hover on a node shows Obsidian's page preview
         this.registerHoverLinkSource(GRAPH_EXPLORER_VIEW_TYPE, {
-            display: 'Graph Explorer',
+            display: 'Graph Review',
             defaultMod: true
         })
         this.addSettingTab(new GraphExplorerSettingTab(this.app, this))
@@ -42,7 +42,7 @@ export class GraphExplorerPlugin extends Plugin {
 
     private registerViews(): void {
         const registered = this.registerBasesView(GRAPH_EXPLORER_VIEW_TYPE, {
-            name: 'Graph Explorer',
+            name: 'Graph Review',
             icon: 'git-fork',
             factory: (controller, containerEl) =>
                 new GraphExplorerView(controller, containerEl, this),
@@ -152,7 +152,7 @@ export class GraphExplorerPlugin extends Plugin {
             this.settings = next
             // Notify active views to re-read settings — only after the write
             // has landed, so a view never re-reads state that was rolled back.
-            activeDocument.dispatchEvent(new CustomEvent('graph-explorer:settings-changed'))
+            activeDocument.dispatchEvent(new CustomEvent('graph-review:settings-changed'))
         }
         const p = this.settingsWriteChain.then(run, run)
         this.settingsWriteChain = p.catch(() => {})
@@ -171,6 +171,6 @@ export class GraphExplorerPlugin extends Plugin {
         await this.saveData(this.settings)
         log('Settings saved', 'debug', this.settings)
         // Notify active views to re-read settings
-        activeDocument.dispatchEvent(new CustomEvent('graph-explorer:settings-changed'))
+        activeDocument.dispatchEvent(new CustomEvent('graph-review:settings-changed'))
     }
 }
