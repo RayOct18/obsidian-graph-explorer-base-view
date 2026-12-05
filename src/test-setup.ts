@@ -41,6 +41,6 @@ void mock.module('obsidian', () => ({
     AbstractInputSuggest: class AbstractInputSuggest {},
     SearchComponent: class SearchComponent {},
     debounce: (fn: (...args: unknown[]) => unknown) => fn,
-    Platform: { isMacOS: false, isMobile: false, isDesktop: true },
+    Platform: { isMacOS: false, isMobile: false, isPhone: false, isDesktop: true },
     setIcon: () => {}
 }))

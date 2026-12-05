@@ -1,4 +1,4 @@
-import { Component, MarkdownRenderer, Menu, Notice, TFile } from 'obsidian'
+import { Component, MarkdownRenderer, Menu, Notice, Platform, TFile } from 'obsidian'
 import { SidePanelCompare } from './side-panel-compare'
 import type { App, MarkdownFileInfo } from 'obsidian'
 import type { GraphNode, MaturityLevel } from '../types/graph-types'
@@ -42,7 +42,8 @@ export class GraphSidePanel extends Component {
     private currentNode: GraphNode | null = null
     private renderComponent: Component | null = null
     private graphNodePaths: Set<string> = new Set()
-    private mode: SidePanelMode = 'edit'
+    // A phone opens the panel to read; the editor there brings up the keyboard
+    private mode: SidePanelMode = Platform.isPhone ? 'preview' : 'edit'
     private embed: MarkdownEmbed | null = null
     /** Incremented on every showNode/hide so stale async renders bail out. */
     private renderToken = 0
@@ -514,6 +515,10 @@ export class GraphSidePanel extends Component {
             await embed.loadFile()
             if (token !== this.renderToken || this.embed !== embed) return true
             embed.showEditor()
+            // showEditor focuses the editor; on a phone that opens the keyboard over the note
+            if (Platform.isPhone && holder.contains(activeDocument.activeElement)) {
+                ;(activeDocument.activeElement as HTMLElement).blur()
+            }
         } catch (error) {
             log('Failed to open the side panel editor', 'warn', error)
             await this.disposeEditor()

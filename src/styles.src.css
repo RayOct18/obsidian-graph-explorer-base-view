@@ -85,6 +85,21 @@
     @apply hidden;
 }
 
+/* On a phone, half the screen is too narrow to read: cover the whole view; ✕ goes back to the graph */
+.is-phone .ge-side-panel {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    max-width: none;
+    min-width: 0;
+    border-left: none;
+    z-index: 30;
+}
+
+.is-phone .ge-side-panel__resize-handle {
+    @apply hidden;
+}
+
 /* Lower note (compare): splitter + second editor below the first note */
 /* Two classes: must beat .ge-side-panel__compare's display: flex below */
 .ge-side-panel .ge-compare--hidden {

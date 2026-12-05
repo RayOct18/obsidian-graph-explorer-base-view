@@ -100,6 +100,8 @@ When a new business rule is mentioned:
 
 - Rows: title with ⋯ and ✕; the note's folder (click copies the vault-relative path, with a notice); badges (explored and maturity shown as badges when set); Edit/Preview, with the Note Review buttons pushed to the right. Real files only for ⋯, folder and Edit, not frontier
 - ⋯ menu (Obsidian `Menu`): Mark as explored / unexplored and Maturity (checked level) for non-external notes, then Delete note. These were buttons until 2026-12-05; Ray uses neither maturity (no note has it) nor explored outside a few task notes, so they moved out of the row. Right-click on the node still has them
+- On a phone (Obsidian's `is-phone` body class) the panel covers the whole view instead of sitting beside the graph, and the resize handle is hidden: at half the screen the note was too narrow to read. ✕ returns to the graph. Tablets keep the side-by-side layout
+- On a phone the panel opens in Preview, not Edit, and mounting the editor never leaves it focused: the focused editor opened the keyboard over the note as soon as a node was tapped. The keyboard appears only when the text is tapped
 
 ## Delete
 

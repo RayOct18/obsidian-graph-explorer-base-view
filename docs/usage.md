@@ -75,6 +75,8 @@ The header shows the note's folder (click it to copy the full path) and badges s
 
 Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
 
+On a phone the panel covers the whole graph so the note is readable; tap ✕ to go back to the graph. It opens in Preview there, so the keyboard stays closed; tap **✎ Edit** and then the text to edit.
+
 ## Title boxes
 
 Click **▭** under the zoom buttons (or set **Show nodes as → Title boxes** in the view options) to draw each note as a box with its title instead of a dot. The Text size slider sets the box text size; long titles wrap to two lines and end with "…". The border follows the node color (green when explored). The layout stays the same as with dots: boxes go to the most important notes first (the one you hover or select, index notes, its neighbors, then the best linked), and notes with no room for a box stay dots. Zoom in to see more titles. Click **•** to go back to dots; the choice is saved per view.
