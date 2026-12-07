@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, TFile, TFolder, normalizePath } from 'obsidian'
+import { MarkdownView, Notice, Platform, TFile, TFolder, normalizePath } from 'obsidian'
 import type { App, CachedMetadata } from 'obsidian'
 import type { GraphExplorerPlugin } from '../plugin'
 import { availableNotePath } from '../utils/new-note'
@@ -8,6 +8,8 @@ import {
     isReviewCandidate,
     isReviewDone,
     reviewDate,
+    reviewHeaderActions,
+    type ReviewHeaderAction,
     type ReviewNote,
     type ReviewRules
 } from '../utils/note-review'
@@ -218,29 +220,41 @@ export class NoteReview {
             const fromHeader = (run: (f: TFile) => Promise<boolean>) => (): void => {
                 if (view.file) void this.handleFromHeader(view.file, run)
             }
-            this.headerButtons.push(
-                view.addAction(
-                    'archive',
-                    'Move to archive folder',
-                    fromHeader((f) => this.archive(f))
-                ),
-                view.addAction(
-                    'check-check',
-                    'Mark as done (no more review)',
-                    fromHeader(async (f) => {
-                        await this.setDone(f, true)
-                        return true
-                    })
-                ),
-                view.addAction(
-                    'calendar-check',
-                    'Mark as reviewed today',
-                    fromHeader(async (f) => {
-                        await this.markReviewed(f)
-                        return true
-                    })
-                )
-            )
+            const buttons: Record<ReviewHeaderAction, () => HTMLElement> = {
+                archive: () =>
+                    view.addAction(
+                        'archive',
+                        'Move to archive folder',
+                        fromHeader((f) => this.archive(f))
+                    ),
+                done: () =>
+                    view.addAction(
+                        'check-check',
+                        'Mark as done (no more review)',
+                        fromHeader(async (f) => {
+                            await this.setDone(f, true)
+                            return true
+                        })
+                    ),
+                reviewed: () =>
+                    view.addAction(
+                        'calendar-check',
+                        'Mark as reviewed today',
+                        fromHeader(async (f) => {
+                            await this.markReviewed(f)
+                            return true
+                        })
+                    ),
+                random: () =>
+                    view.addAction(
+                        'shuffle',
+                        'Open random note to review',
+                        () => void this.openRandom(view.file ?? undefined)
+                    )
+            }
+            for (const action of reviewHeaderActions(Platform.isMobile)) {
+                this.headerButtons.push(buttons[action]())
+            }
         }
     }
 

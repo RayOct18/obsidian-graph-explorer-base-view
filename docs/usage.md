@@ -195,7 +195,7 @@ Review also works outside the graph:
 
 - **Open random note to review** (ribbon 🔀 and command) opens a due note from the whole vault.
 - Commands to mark the current note reviewed, done, resumed or archived, each with an "and open next" variant.
-- Buttons at the top right of every note (📦 archive, ✓✓ done, 📅✓ reviewed) and the same actions in a note's file menu. On a note the random review opened, the header buttons also open the next one.
+- Buttons at the top right of every note (📦 archive, ✓✓ done, 📅✓ reviewed) and the same actions in a note's file menu. On a note the random review opened, the header buttons also open the next one. In the mobile app the top right shows only 🔀 (open another random note), so the state buttons can't be tapped by mistake; use the file menu or commands there.
 
 This replaces the separate Note Review plugin; its settings are imported the first time.
 

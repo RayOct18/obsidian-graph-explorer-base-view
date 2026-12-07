@@ -143,3 +143,14 @@ export function readReviewSettings(raw: unknown, legacy = false): Partial<Review
     folders('reviewExcludedFolders')
     return out
 }
+
+export type ReviewHeaderAction = 'archive' | 'done' | 'reviewed' | 'random'
+
+/**
+ * Buttons on each note's header, in `addAction` order (the first ends up rightmost).
+ * The mobile app gets only the random pick: header buttons stay in the top-right
+ * corner there, and the state buttons were too easy to tap by mistake.
+ */
+export function reviewHeaderActions(mobile: boolean): ReviewHeaderAction[] {
+    return mobile ? ['random'] : ['archive', 'done', 'reviewed']
+}
