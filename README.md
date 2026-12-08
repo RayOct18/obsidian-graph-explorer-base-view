@@ -7,7 +7,7 @@ A **custom Bases view** that draws your notes as an interactive graph, with edit
 >
 > **Added in Graph Review**
 >
-> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive buttons in the side panel, on every note's header (only 🔀 random on mobile) and in the file menu, and review badges on the graph.
+> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive buttons in the side panel, in the file menu and as commands, and review badges on the graph.
 > - **Note cards on the graph** — double-click a node to expand it into an editable card that scales with the zoom and pushes other nodes aside. Cards are remembered per view; a **Card** slider sets their text size, and properties start collapsed.
 > - **Click to select, click again for the side panel** — the first click only selects a node; a second click on the selected node opens the side panel. A card's button moves its note into the side panel.
 > - **Two notes in the side panel** — open a second note below the first to compare and edit both.

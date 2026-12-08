@@ -8,8 +8,6 @@ import {
     isReviewCandidate,
     isReviewDone,
     reviewDate,
-    reviewHeaderActions,
-    type ReviewHeaderAction,
     type ReviewNote,
     type ReviewRules
 } from '../utils/note-review'
@@ -17,12 +15,10 @@ import {
 /**
  * Note review: a `reviewed` date, a done state and an archive folder, plus a
  * random pick of notes due for review. Used from the graph (🔀, side panel
- * buttons, badges) and on its own through commands, note header buttons and
- * the file menu. It was the standalone Note Review plugin until 2026-12-05.
+ * buttons, badges) and on its own through commands, the file menu and (on
+ * mobile) a 🔀 note header button. It was the standalone Note Review plugin until 2026-12-05.
  */
 export class NoteReview {
-    /** The note last opened by a random review; acting on it from a header button opens the next */
-    private reviewingPath: string | null = null
     constructor(private readonly plugin: GraphExplorerPlugin) {}
 
     private get app(): App {
@@ -124,21 +120,17 @@ export class NoteReview {
             )
             return
         }
-        this.reviewingPath = pick.path
         await this.app.workspace.getLeaf(false).openFile(pick)
     }
 
     register(): void {
         const plugin = this.plugin
-        plugin.app.workspace.onLayoutReady(() => this.addHeaderButtons())
-        plugin.registerEvent(
-            plugin.app.workspace.on('layout-change', () => this.addHeaderButtons())
-        )
-        plugin.registerEvent(
-            plugin.app.vault.on('rename', (file, oldPath) => {
-                if (oldPath === this.reviewingPath) this.reviewingPath = file.path
-            })
-        )
+        if (Platform.isMobile) {
+            plugin.app.workspace.onLayoutReady(() => this.addHeaderButtons())
+            plugin.registerEvent(
+                plugin.app.workspace.on('layout-change', () => this.addHeaderButtons())
+            )
+        }
 
         plugin.addRibbonIcon('shuffle', 'Open random note to review', () => void this.openRandom())
         plugin.addCommand({
@@ -212,60 +204,23 @@ export class NoteReview {
         for (const el of this.headerButtons) el.remove()
     }
 
+    /**
+     * Mobile only: a 🔀 on each note's header. The review state buttons used to sit
+     * there too but were easy to tap by mistake; desktop has hotkeys instead.
+     */
     private addHeaderButtons(): void {
         for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
             const view = leaf.view
             if (!(view instanceof MarkdownView) || this.viewsWithButtons.has(view)) continue
             this.viewsWithButtons.add(view)
-            const fromHeader = (run: (f: TFile) => Promise<boolean>) => (): void => {
-                if (view.file) void this.handleFromHeader(view.file, run)
-            }
-            const buttons: Record<ReviewHeaderAction, () => HTMLElement> = {
-                archive: () =>
-                    view.addAction(
-                        'archive',
-                        'Move to archive folder',
-                        fromHeader((f) => this.archive(f))
-                    ),
-                done: () =>
-                    view.addAction(
-                        'check-check',
-                        'Mark as done (no more review)',
-                        fromHeader(async (f) => {
-                            await this.setDone(f, true)
-                            return true
-                        })
-                    ),
-                reviewed: () =>
-                    view.addAction(
-                        'calendar-check',
-                        'Mark as reviewed today',
-                        fromHeader(async (f) => {
-                            await this.markReviewed(f)
-                            return true
-                        })
-                    ),
-                random: () =>
-                    view.addAction(
-                        'shuffle',
-                        'Open random note to review',
-                        () => void this.openRandom(view.file ?? undefined)
-                    )
-            }
-            for (const action of reviewHeaderActions(Platform.isMobile)) {
-                this.headerButtons.push(buttons[action]())
-            }
+            this.headerButtons.push(
+                view.addAction(
+                    'shuffle',
+                    'Open random note to review',
+                    () => void this.openRandom(view.file ?? undefined)
+                )
+            )
         }
-    }
-
-    /** During a random review the next note opens after the action; otherwise only the action runs. */
-    private async handleFromHeader(
-        file: TFile,
-        run: (f: TFile) => Promise<boolean>
-    ): Promise<void> {
-        const reviewing = file.path === this.reviewingPath
-        if (!(await run(file))) return
-        if (reviewing) await this.openRandom(file)
     }
 
     private addNoteCommand(id: string, name: string, run: (file: TFile) => Promise<void>): void {

@@ -9,7 +9,6 @@ import {
     pickReviewNode,
     readReviewSettings,
     reviewDate,
-    reviewHeaderActions,
     type ReviewNote,
     type ReviewRules
 } from './note-review'
@@ -217,15 +216,5 @@ describe('readReviewSettings', () => {
         expect(readReviewSettings(null)).toEqual({})
         expect(readReviewSettings({ reviewIntervalDays: -1 })).toEqual({})
         expect(readReviewSettings({ reviewIntervalDays: 1.5 })).toEqual({})
-    })
-})
-
-describe('reviewHeaderActions', () => {
-    it('shows the three state buttons on desktop', () => {
-        expect(reviewHeaderActions(false)).toEqual(['archive', 'done', 'reviewed'])
-    })
-
-    it('shows only the random pick on mobile', () => {
-        expect(reviewHeaderActions(true)).toEqual(['random'])
     })
 })
