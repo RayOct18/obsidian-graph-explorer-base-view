@@ -51,7 +51,7 @@ export function getMarkdownEmbedCreator(app: App, file: TFile): EmbedCreator | n
     return isFunction(creator) ? (creator as EmbedCreator) : null
 }
 
-/** True when `value` exposes every member the side panel editor relies on. */
+/** True when `value` exposes every member the card editor relies on. */
 export function isMarkdownEmbed(value: unknown): value is MarkdownEmbed {
     if (typeof value !== 'object' || value === null) return false
     const v = value as Record<string, unknown>

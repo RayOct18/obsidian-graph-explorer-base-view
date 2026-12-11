@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { localViewStateKey, parseLocalViewState } from './local-view-state'
 
 describe('parseLocalViewState', () => {
-    test('keeps fields of the right type', () => {
+    test('keeps fields of the right type, drops the old lower-note path', () => {
         expect(
             parseLocalViewState({
                 camera: '{"k":1,"x":0,"y":0}',
@@ -15,7 +15,6 @@ describe('parseLocalViewState', () => {
             camera: '{"k":1,"x":0,"y":0}',
             selectedNode: 'a.md',
             sidePanelOpen: true,
-            sidePanelCompare: 'b.md',
             leftPanelHidden: false
         })
     })

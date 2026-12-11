@@ -14,7 +14,7 @@ import {
 
 /**
  * Note review: a `reviewed` date, a done state and an archive folder, plus a
- * random pick of notes due for review. Used from the graph (🔀, side panel
+ * random pick of notes due for review. Used from the graph (🔀
  * buttons, badges) and on its own through commands, the file menu and (on
  * mobile) a 🔀 note header button. It was the standalone Note Review plugin until 2026-12-05.
  */

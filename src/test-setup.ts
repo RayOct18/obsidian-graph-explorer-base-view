@@ -23,6 +23,7 @@ void mock.module('obsidian', () => ({
     // in case they're ever accessed at runtime
     App: class App {},
     TFile: class TFile {},
+    FileView: class FileView {},
     Plugin: class Plugin {},
     ItemView: class ItemView {},
     WorkspaceLeaf: class WorkspaceLeaf {},

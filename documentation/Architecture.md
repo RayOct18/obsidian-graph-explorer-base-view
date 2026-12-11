@@ -19,7 +19,7 @@ Graph Explorer Base View is an Obsidian plugin that registers a custom Base view
 
 - `BasesView` subclass, main orchestrator
 - Receives data updates from Obsidian Bases via `onDataUpdated()` (debounced at 50ms)
-- Coordinates graph canvas, side panel, controls, zoom controls, legend, and context menu
+- Coordinates graph canvas, note tabs, controls, zoom controls, legend, and context menu
 - Handles keyboard events (Tab, Arrow keys, Enter, Escape)
 - Manages presets via `VIEW_PRESETS` from graph-types
 - Reads all settings from per-view `config` (no fallback to plugin settings at runtime)
@@ -45,17 +45,11 @@ Graph Explorer Base View is an Obsidian plugin that registers a custom Base view
 - Handles click (with double-click detection), hover, drag, drag-end, zoom interactions
 - ResizeObserver for responsive sizing
 
-### GraphSidePanel (`src/app/components/graph-side-panel.ts`)
+### NoteLeaves (`src/app/services/note-leaves.ts`)
 
-- Right-side resizable panel (240px–70% viewport width)
-- Shows selected note content via `MarkdownRenderer.render()`
-- Header with clickable title, close button, and metadata badges (external, frontier, wiki_role, confidence, graduated notes count, tags)
-- Action buttons: toggle explored, maturity dropdown (color-coded by current level), edit/preview toggle
-- Maturity dropdown updates styling dynamically on change, includes emoji prefixes per level
-- Callbacks: `onToggleExplored`, `onSetMaturity`, `onClose`, `onNavigateToNode`
-- Internal links navigate in-panel if target is in graph, otherwise open in new tab
-- Middle-click always opens in new tab
-- External links open in browser
+- The Obsidian tabs the graph opens notes in: one split to the right of the graph, reused for every note, plus an optional one under it (Open below)
+- Opens files with `active: false` so the graph keeps the keyboard; makes a new leaf when the user closed the old one
+- Leaf creation goes through a small host interface (new side leaf, split below, still attached), so the logic is tested without Obsidian
 
 ### GraphControls (`src/app/components/graph-controls.ts`)
 
@@ -127,7 +121,7 @@ Graph Explorer Base View is an Obsidian plugin that registers a custom Base view
 6. View syncs config (color by, size by, filters) to canvas and updates legend
 7. `force-graph` runs D3 force simulation and renders on Canvas
 8. Custom `paintNode` draws shapes with solid/hollow fill and green border for explored
-9. User clicks node → node is selected; the side panel (opened from the context menu) follows the selection while open
+9. User clicks node → node is selected; the note tab beside the graph follows the selection while open
 10. User toggles explored → `node.explored` updated optimistically + frontmatter updated via `processFrontMatter()`
 11. User sets maturity → `node.maturity` updated optimistically + frontmatter updated
 12. User drags node → position pinned and saved to view config
@@ -155,12 +149,12 @@ src/
       graph-canvas.ts          # Force-graph Canvas renderer
       graph-controls.ts        # Search, stats, sliders, filters
       graph-minimap.ts         # Bird's-eye minimap overlay
-      graph-side-panel.ts      # Note detail panel
       graph-legend.ts          # Color legend panel
       graph-zoom-controls.ts   # Zoom buttons
       graph-context-menu.ts    # Right-click menu
     services/
       graph-data-builder.ts    # Base entries → GraphData transformation
+      note-leaves.ts           # Obsidian tabs the graph opens notes in
     utils/
       frontmatter-utils.ts     # Read/write frontmatter properties
       log.ts                   # Console logging utility

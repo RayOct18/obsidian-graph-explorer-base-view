@@ -36,7 +36,7 @@ nav_order: 90
 2. Nodes are colored by maturity level — orange (stubs) and yellow (drafts) need deepening
 3. Blue nodes (substantial) are getting close; green nodes (mature) are graduation candidates
 4. Nodes with a small purple dot have already graduated permanent notes
-5. Right-click or use the side panel dropdown to set maturity directly from the graph
+5. Right-click a node to set maturity directly from the graph
 6. Batch-select multiple stubs and set them all to "draft" in one action
 7. The maturity distribution in the stats panel shows the overall pipeline health
 
@@ -93,9 +93,3 @@ Use the **legend button** (◣) at the bottom-right to see what colors mean at a
 - Check the **Color nodes by** view option — it may be set to a property your notes don't have
 - If coloring by tags and notes have no tags, nodes will use the default gray
 - Try switching to **Explored status** coloring to verify the graph is working
-
-### Side panel not showing content
-
-- Frontier nodes (unresolved links) have no file — they show a notice instead of content
-- External nodes must exist as files in the vault to render content
-- If the panel is hidden, click a node to reopen it

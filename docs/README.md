@@ -13,7 +13,7 @@ An Obsidian plugin that renders notes from an [Obsidian Base](https://obsidian.m
 - **Interactive force-directed graph** with drag, pan, zoom, and smooth animations
 - **Exploration tracking** via frontmatter property, with progress bar and coverage stats
 - **Rich node visualization** with color, size, and shape driven by note metadata (explored status, confidence, wiki role, tags, creation date, or any frontmatter property)
-- **Side panel** showing full rendered note content with interactive wikilinks
+- **Note tab** beside the graph: clicked notes open in an ordinary Obsidian tab
 - **Search and filter** by name, explored status, and more
 - **Keyboard navigation** for accessibility (Tab, Arrow keys, Enter, Escape)
 - **Batch operations** to toggle explored status on multiple notes at once
@@ -54,7 +54,7 @@ If the plugin isn't listed in the community catalog yet (or you want a specific 
 1. Install the plugin (see [Installation](#installation) above).
 2. Create a new **Base** in your vault (or open an existing one).
 3. Select **Graph Explorer** as the view type.
-4. Your notes appear as an interactive graph — click any node to see its content in the side panel.
+4. Your notes appear as an interactive graph — click a node to select it, click it again to open it beside the graph.
 
 ## About
 

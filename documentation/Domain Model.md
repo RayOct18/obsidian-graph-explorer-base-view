@@ -85,7 +85,7 @@ Built-in presets: `wiki-explorer`, `exploration-progress`, `role-overview`, `mat
 
 - Read from and written to frontmatter (configurable property name, default: `maturity`)
 - Values: `stub`, `draft`, `substantial`, `mature` (anything else = `unknown`)
-- Editable from side panel dropdown, context menu, and batch actions
+- Editable from the context menu and batch actions
 - Setting to `unknown` removes the property from frontmatter
 
 ## Graduated Notes Property

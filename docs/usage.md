@@ -10,26 +10,26 @@ nav_order: 2
 1. Open or create an **Obsidian Base** in your vault
 2. In the Base view selector, choose **Graph Review**
 3. The graph renders all notes matched by the Base query
-4. Click a node to select it and open the side panel
+4. Click a node to select it, click it again to open the note beside the graph
 
 ## Interacting with the graph
 
 ### Mouse
 
-| Action                 | Effect                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Click node             | Select node and fade everything except it and its linked notes; the side panel follows it only when already open |
-| Ctrl/Cmd + hover       | Page preview of the note (also: hover, then press Ctrl/Cmd)                                                      |
-| Double-click node      | Expand the note into an editable card on the graph (again to collapse)                                           |
-| Right-click node       | Context menu (open in side panel, new linked note, expand card, explored toggle, set maturity ›, copy wikilink)  |
-| Right-click background | **New note** at that spot                                                                                        |
-| Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                            |
-| Shift+drag node        | Move the node and all its direct neighbors as a group                                                            |
-| Shift+drag background  | Select the notes inside the rectangle (batch selection)                                                          |
-| Scroll wheel           | Zoom in/out                                                                                                      |
-| Click background       | Deselect node, close side panel                                                                                  |
-| Reopen view            | Returns to the last zoom, position and selected note (with its side panel)                                       |
-| Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                                |
+| Action                 | Effect                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Click node             | Select node and fade everything except it and its linked notes; the note tab follows it only when already open |
+| Ctrl/Cmd + hover       | Page preview of the note (also: hover, then press Ctrl/Cmd)                                                    |
+| Double-click node      | Expand the note into an editable card on the graph (again to collapse)                                         |
+| Right-click node       | Context menu (open to the right, new linked note, expand card, explored toggle, set maturity ›, copy wikilink) |
+| Right-click background | **New note** at that spot                                                                                      |
+| Drag node              | Reposition it in the graph (position is saved and restored on reopen)                                          |
+| Shift+drag node        | Move the node and all its direct neighbors as a group                                                          |
+| Shift+drag background  | Select the notes inside the rectangle (batch selection)                                                        |
+| Scroll wheel           | Zoom in/out                                                                                                    |
+| Click background       | Deselect node                                                                                                  |
+| Reopen view            | Returns to the last zoom, position and selected note                                                           |
+| Panel toggle           | Button beside the left panel hides/shows controls + minimap (remembered per view)                              |
 
 On a Mac trackpad, right-click is a two-finger click (or Ctrl+click). On a phone or tablet, long-press (about half a second, without moving) instead. Both open the same menus.
 
@@ -39,9 +39,9 @@ On a Mac trackpad, right-click is a two-finger click (or Ctrl+click). On a phone
 | --------------- | ----------------------------------------------------- |
 | Tab / Shift+Tab | Focus next / previous node                            |
 | Arrow keys      | Navigate to an adjacent node in the pressed direction |
-| Enter           | Select the focused node (opens side panel)            |
+| Enter           | Select the focused node                               |
 | Shift+Enter     | Add/remove focused node from batch selection          |
-| Escape          | Clear focus, close side panel, clear batch selection  |
+| Escape          | Clear focus, clear batch selection                    |
 
 ## Controls panel
 
@@ -65,17 +65,15 @@ Double-click a node (or right-click → **Expand as card**) to open the note as 
 - Cards scale with the zoom, like Canvas cards, and follow their node.
 - Other nodes move out of the way of a card.
 - Drag the card header to move it (the node is pinned there); drag the bottom-right corner to resize.
-- **◨** moves the note to the side panel (the card collapses), **✕** collapses the card. To open the note in a tab, open it in the side panel and click its title.
+- **◨** opens the note in the tab beside the graph (the card collapses), **✕** collapses the card.
 - Expanded cards and their sizes are remembered per view.
 - The **Card** slider in the left panel sets the text size inside cards (8–40 px, default 24 at zoom 1), saved per view.
 
-## Side panel
+## Note tab
 
-The header shows the note's folder (click it to copy the full path) and badges such as tags, explored and maturity. Below are the **Edit / Preview** toggle (pencil / book icon) and the review buttons. **🔀** skips to another random note due for review without marking this one. **⋯** next to ✕ has Mark as explored, Maturity and Delete note.
+Notes open in an ordinary Obsidian tab, split to the right of the graph, so everything a note tab has works there: editing, backlinks, outline, the file menu and other plugins. Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open to the right**. While it is open, clicking another node shows that note in the same tab, without taking the cursor away from the graph. Following a link inside the tab moves the graph's selection along. Close the tab like any other tab; clicking the graph background only clears the selection. On a phone the note opens in a new tab.
 
-Open it by clicking the selected node again (a separate click, not a double-click) or with right-click → **Open in side panel**. While it is open, clicking another node shows that note; close it with ✕ or by clicking the background. Whether it is open is remembered per view.
-
-On a phone the panel covers the whole graph so the note is readable; tap ✕ to go back to the graph. It opens in Preview there, so the keyboard stays closed; tap the pencil icon and then the text to edit.
+To compare two notes, right-click another node → **Open below**: it opens in a second tab under the first. Clicking a node switches the tab that last had the cursor, so click into the lower tab first to switch it.
 
 ## Title boxes
 
@@ -83,34 +81,11 @@ Click the rectangle icon under the zoom buttons (or set **Show nodes as → Titl
 
 ## New notes from the graph
 
-- Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it in the side panel.
+- Right-click empty canvas → **New note**: asks for a name, creates the note where you clicked (its position is pinned) and opens it beside the graph.
 - Select a note and click the **+** under it, or right-click a node → **New linked note**: same, and adds a link to the new note on a new line at the end of the clicked note.
 - Folder: the base file's `newNoteFolder` key, else the folder of its only `file.inFolder("…")` filter, else Obsidian's default location for new notes. A base embedded in a note uses the default location.
 - The same folder rule applies to the **New** button of any base (tables, cards and other views too): the new note is moved into the base's folder right after it is created.
 - A note the base filters out is created but does not appear in the graph.
-
-To compare two notes, right-click another node → **Open below in side panel**: it opens with its own editor in the lower half of the panel. Drag the bar between them to change the split; ✕ on the lower note closes it. The lower note is remembered with the panel. Clicking a node switches the note that last had the cursor (marked with an accent bar on its header), so click into the lower note first to switch it.
-
-When a node is selected, the right-side panel shows:
-
-- **Title** (click to open note in a new tab)
-- **Badges** for wiki role, confidence level, graduated notes count, tags, and external/frontier status
-- **Action buttons**: toggle explored status, set maturity level (color-coded dropdown), edit/preview toggle, copy path (vault-relative), delete (asks first if Obsidian's "Confirm file deletion" is on; goes to your trash setting)
-- **Full rendered note content** with working links
-
-### Editing in the panel
-
-The panel opens in edit mode: the content area is Obsidian's own editor (the same one Canvas uses for file cards): live preview, properties, inline title, hotkeys and commands all work. Edits save automatically. Click the book icon (Preview) for the rendered, read-only view (in-panel link navigation works there), and the pencil icon (Edit) to return.
-
-The mode sticks while you click through nodes, so you can edit several notes in a row. Pending edits are written before the panel switches to another note or closes. Graph keyboard shortcuts (Tab, Enter, arrows, Escape) are ignored while the cursor is in the panel.
-
-The editor relies on an internal Obsidian API. If a future Obsidian version removes it, the Edit button disappears and the panel stays read-only.
-
-The maturity dropdown is color-coded to match the current level (green=mature, blue=substantial, yellow=draft, orange=stub). Changes are applied immediately to the note's frontmatter.
-
-Internal links within the side panel navigate in-panel if the target is in the graph, or open in a new tab otherwise. Middle-click always opens in a new tab.
-
-The panel is resizable by dragging its left border.
 
 ## Zoom controls and legend
 
@@ -185,8 +160,8 @@ Saved positions are keyed by file path. If a note is renamed, moved, or deleted,
 
 The graph can walk you through notes due for review:
 
-- **🔀** in the zoom controls picks a random note on this graph that is due for review, selects it, moves the camera to it and opens it in the side panel.
-- In the side panel, **Reviewed** writes today's date to the note, **Done** keeps the note where it is but takes it out of the review for good, and **Archive** moves it to the archive folder. For a note the 🔀 button picked, the next note opens right after; for any other note only the action runs.
+- **🔀** in the zoom controls picks a random note on this graph that is due for review, selects it, moves the camera to it and opens it beside the graph.
+- Mark it with the note's file menu or the commands below: **Reviewed** writes today's date to the note, **Done** takes it out of the review for good, and **Archive** moves it to the archive folder.
 - Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
 
 Which notes are due is set in **Settings → Graph Review → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.
@@ -246,7 +221,7 @@ Draw an outline around related notes. A note can be in several groups, so a subf
 
 The plugin tracks which notes you've explored via a frontmatter property (default: `explored`). Notes without this property are considered unexplored.
 
-- Toggle a note's explored status via the side panel button or context menu
+- Toggle a note's explored status via the context menu
 - The progress bar and stats update in real-time
 - Filter the graph to show only explored or unexplored notes
 - Explored nodes display a green border in the graph; unexplored nodes appear hollow
@@ -255,7 +230,6 @@ The plugin tracks which notes you've explored via a frontmatter property (defaul
 
 The plugin reads and writes a maturity level frontmatter property (default: `maturity`). Set maturity via:
 
-- **Side panel dropdown** — color-coded selector in the action buttons row
 - **Context menu** — right-click a node → **Set maturity ›** and pick a level
 - **Batch actions** — set maturity on all selected nodes at once
 

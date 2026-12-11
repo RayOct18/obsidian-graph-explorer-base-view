@@ -27,7 +27,7 @@ When a new business rule is mentioned:
 - If the property is missing from a note's frontmatter, the note is considered **unexplored** (value is `false`)
 - The property name is configurable both globally (plugin settings) and per-view (view options)
 - Toggling explored status writes the property to the note's frontmatter via `processFrontMatter()`
-- The in-memory `GraphNode.explored` is updated optimistically for immediate UI feedback (green ring, side panel button)
+- The in-memory `GraphNode.explored` is updated optimistically for immediate UI feedback (green ring)
 - Explored nodes always display a green ring (innermost ring) regardless of the color-by mode
 
 ## Graph Data
@@ -43,9 +43,9 @@ When a new business rule is mentioned:
 
 ## Node Visualization
 
-- Device-only viewing state — `camera`, `selectedNode`, `sidePanelOpen`, `sidePanelCompare`, `leftPanelHidden` — is saved per view on this device (Obsidian local storage, key = base file path + view name), not in the Base file: these change on every pan or click, and each write let a device holding an outdated copy of the view overwrite the whole view config (groups, colors) for every device through Sync. Values an older version saved in the Base file are used until the device saves its own. A base embedded in a note has no file key and still saves them in its config
+- Device-only viewing state — `camera`, `selectedNode`, `sidePanelOpen` (the note tab was open), `leftPanelHidden` — is saved per view on this device (Obsidian local storage, key = base file path + view name), not in the Base file: these change on every pan or click, and each write let a device holding an outdated copy of the view overwrite the whole view config (groups, colors) for every device through Sync. Values an older version saved in the Base file are used until the device saves its own. A base embedded in a note has no file key and still saves them in its config
 - When the Base file changes on disk (Sync, another device), an open view takes the file's shared settings (view options, groups, positions, cards; `utils/config-reload.ts`) into its config, so its next save does not write the outdated copy back. Changes within 5 s of the view's own writes are its own saves landing and are skipped
-- Last viewing state per view: `camera` (JSON `{k, x, y}`, written 1 s after the last zoom/pan end, only when changed, flushed on unload) and `selectedNode` (path, null when cleared). Saved state (camera, selection, left panel) is read on the first render that has data, not in `onload` (config may not be available yet). On open the camera replaces zoom-to-fit; the selected note is re-selected (neighbors revealed) and its side panel reopened if it still exists in the graph
+- Last viewing state per view: `camera` (JSON `{k, x, y}`, written 1 s after the last zoom/pan end, only when changed, flushed on unload) and `selectedNode` (path, null when cleared). Saved state (camera, selection, left panel) is read on the first render that has data, not in `onload` (config may not be available yet). On open the camera replaces zoom-to-fit; the selected note is re-selected (neighbors revealed) if it still exists in the graph, and its note tab taken back (see Note Tab)
 - Node layout is not saved (only dragged, pinned nodes keep positions), so a restored camera can frame a re-laid-out graph
 - One button beside the left panel hides/shows the whole panel (controls + minimap); state saved per view on this device as `leftPanelHidden`
 - Node spacing, node size (`nodeScale`) and text size (`textScale`) sliders are persisted per view in the Base config and restored on open; missing or invalid scale values fall back to 100%, out-of-range ones are clamped to 20–300%. Link pull (`linkPull`, 0–300 %, default 100) is persisted the same way. Reset clears all five slider keys
@@ -69,26 +69,26 @@ When a new business rule is mentioned:
 
 ## Note Cards
 
-- Double-click a node toggles it as an expanded card (right-click → Expand as card / Collapse card does the same). Open in a tab: side panel title (no context menu entry). Frontier nodes cannot expand
+- Double-click a node toggles it as an expanded card (right-click → Expand as card / Collapse card does the same). Card ◨ opens the note in the note tab. Frontier nodes cannot expand
 - Cards are HTML overlays (`GraphCardLayer`) above the canvas, repositioned after every frame (`onRenderFramePost`): graph-space rectangle centered on the node → screen via `graph2ScreenCoords`, `scale(zoom)`. Size is in graph units, so cards scale with the zoom
-- Card content is the same markdown embed editor as the side panel; pending edits are flushed before a card is removed
-- Card header ◨ button: flushes the card's edits, collapses the card, selects the note and opens it in the side panel (replaces the earlier ↗ open-in-tab button)
-- Properties start collapsed in cards (embed's shared fold state, like Canvas cards: expanding them in one card expands them in all cards); the side panel keeps the note's own fold state
+- Card content is Obsidian's markdown embed editor (same as Canvas file cards); pending edits are flushed before a card is removed
+- Card header ◨ button: flushes the card's edits, collapses the card, selects the note and opens it in the note tab
+- Properties start collapsed in cards (embed's shared fold state, like Canvas cards: expanding them in one card expands them in all cards)
 - Card text size comes from the left panel's Card slider (8–40 px, default 24; cards scale with the zoom, so this is the size at zoom 1), saved per view as `cardFontSize`; applied as `--ge-card-font-size` on the card layer, properties 1 px smaller; `font-size: … !important` is set on every editor level inside the card body (embed, source view, cm-editor, scroller, preview), because the variables alone and a plain `font-size` on the card body did not reach the editor text under the Minimal theme. `--font-text-size` / `--font-adaptive-normal` are overridden too. Tables get 0.875 × the card size the same way (`--table-text-size` is also resolved on body)
 - Other nodes are kept out of cards by the `cardAvoid` d3 force (rectangle + 16 px padding, push along the shorter axis; cards push each other apart; pinned nodes do not move)
 - Header drag moves and pins the node (saved like a node drag); bottom-right handle resizes symmetrically around the node, clamped to 160×100 – 2000×2000
 - Expanded cards are saved per view as `expandedCards` (JSON path → `{w, h}`) and restored with the other view state; a card is hidden while its note is not in the graph and kept in the config
 - View keyboard shortcuts ignore events from inside cards
 
-## Side Panel Opening
+## Note Tab
 
-- Clicking a node selects it (highlight, reveal neighbors) but does not open the side panel; while the panel is open it follows the clicked node
-- The panel opens when the already selected node is clicked again (500 ms later, cancelled by a double-click so expanding a card does not also open it), from right-click → Open in side panel (and from navigating links inside the panel); ✕ or a background click closes it and deselects
-- Open/closed is saved per view on this device as `sidePanelOpen`; on reopen the saved selection comes back, with the panel only if it was open
-- Lower note (compare): right-click → Open below in side panel shows a second note with its own editor under the first (`SidePanelCompare`). When the panel is closed, the same entry opens the note as the panel's main note instead. Clicking a node switches the note that last had the cursor (focusin on the upper content or the lower pane; resets to upper when the lower note closes); that note's header gets an accent bar while split
-- A splitter between the notes sets the lower height (min 80 px each side, default half); ✕ on the lower note closes it; closing the panel closes it too. Pending edits are flushed before its editor goes away
-- Saved per view on this device as `sidePanelCompare` (path, empty when none) and restored with the panel
-- Double-click uses the native `dblclick` event (OS double-click speed), not a timer around force-graph clicks: the first click selects, reveals neighbors and re-lays out the graph, which delayed the second click past the old 400 ms window. The node is the one under the first click (it may have moved by the second). A click within 500 ms of a node click is treated as the second half of a double-click: it does not reselect, and on the background it does not deselect
+- Notes open in ordinary Obsidian tabs (`services/note-leaves.ts`), not a panel drawn by the plugin. Ray did not want the custom side panel or its Reviewed / Done / Archive buttons (removed 2026-12-11, with its header, compare pane and resize handle); an ordinary tab brings editing, backlinks, outline, file menu and other plugins for free
+- One tab, split to the right of the graph (`getLeaf('split', 'vertical')`; a new tab on a phone), reused for every note while it is still in the workspace; once the user closes it, the next open makes a new one. Notes open with `active: false`, so the graph keeps the keyboard
+- Clicking a node selects it (highlight, reveal neighbors) but does not open a note; while the note tab is open it follows the clicked node
+- The tab opens when the already selected node is clicked again (500 ms later, cancelled by a double-click so expanding a card does not also open it), from right-click → Open to the right, card ◨, 🔀, and new notes. A background click or Escape only clears the selection; the tab stays until the user closes it
+- Following a link inside the note tab (the most recent leaf is one of the graph's tabs) selects and centers that note in the graph, without reopening it
+- Open below (right-click): a second tab split under the note tab (`createLeafBySplit(…, 'horizontal')`); with no note tab yet, it opens the note tab instead. A node click goes to whichever of the two last had the cursor (`active-leaf-change`)
+- `sidePanelOpen` (device-only) remembers that the note tab was open; on reopen, Obsidian restores the tab itself and the view takes back the leaf that shows the saved selected note. The lower tab is not tracked after a reload
 
 ## New Notes
 
@@ -98,7 +98,7 @@ When a new business rule is mentioned:
 - Folder: base file `newNoteFolder` → only `file.inFolder()` filter (base-wide, then views; negated ones ignored) → Obsidian's default new-note location
 - Notes made with any base's own New button (any view type, not only Graph Review) follow the same folder rule (`services/base-new-note-folder.ts`, merged in from Ray's separate base-new-note-folder plugin, which must be turned off so a note is not moved twice): a Markdown note Obsidian creates in its default new-note folder within 3 s of a pointer-down inside a base tab is moved to that base's folder, if the folder exists (numbered name when taken). Only base tabs (`.base` files) count, not bases embedded in notes. The 3 s window keeps notes from Sync or other plugins in place
 - Name is asked in a modal; names with `\ / : * ? " < > | # ^ [ ]` are rejected; taken names get ` 1`, ` 2`, …
-- The new note is selected and opened in the side panel once Bases includes it in the graph
+- The new note is selected and opened in the note tab once Bases includes it in the graph
 
 ## Title Boxes
 
@@ -106,19 +106,6 @@ When a new business rule is mentioned:
 - Box text follows the Text size slider; font 22 screen px × text scale (13 px at the default 60 %), the same size at any zoom, like labels; wraps at any character (Chinese titles have no spaces) to at most 2 lines of 12 × font size, last line cut with "…". Size by connections does not apply to boxes
 - Box: theme background tinted with the node color; border in the node color, green when explored, dashed and faded for external / frontier nodes. Hover / selected / focus / batch outlines follow the box shape
 - Title mode keeps the dot layout: same forces, nothing re-laid out or reheated when switching. Each frame the on-screen notes get boxes by priority (hovered / selected / focused, then index notes, then the neighborhood in focus, then by link count; faded notes last), each only where it covers no box already drawn (4 px apart); the rest stay dots, with no labels. Zooming in leaves room for more boxes. Pushing ~2000 boxes apart instead packed them into one wall of overlapping boxes that kept jostling and hid the links
-
-## Side Panel Header
-
-- Rows: title with 🔀, ⋯ and ✕; the note's folder (click copies the vault-relative path, with a notice); badges (explored and maturity shown as badges when set); Edit/Preview, with the review buttons pushed to the right. Real files only for ⋯, folder and Edit, not frontier
-- Buttons use Obsidian's Lucide icons through `setIcon` (`utils/icon-button.ts`), not emoji or text glyphs, so they match Obsidian and the theme (Ray found the mix of emoji and symbols ugly). Header and zoom buttons are icon-only with a tooltip, and the three header buttons sit together at the right end of the title row (they were spread across it); the review buttons keep a short label (Reviewed, Done, Archive); Edit/Preview is an icon (pencil / book). In these docs 🔀 means the shuffle icon and ⋯ the more icon
-- ⋯ menu (Obsidian `Menu`): Mark as explored / unexplored and Maturity (checked level) for non-external notes, then Delete note. These were buttons until 2026-12-05; Ray uses neither maturity (no note has it) nor explored outside a few task notes, so they moved out of the row. Right-click on the node still has them
-- 🔀 in the title row does what the toolbar's 🔀 does (a random note on this graph due for review), skipping the note shown, without marking it. Added because the full-screen panel on a phone hides the toolbar
-- On a phone (Obsidian's `is-phone` body class) the panel covers the whole view instead of sitting beside the graph, and the resize handle is hidden: at half the screen the note was too narrow to read. ✕ returns to the graph. Tablets keep the side-by-side layout
-- On a phone the panel opens in Preview, not Edit, and mounting the editor never leaves it focused: the focused editor opened the keyboard over the note as soon as a node was tapped. The keyboard appears only when the text is tapped
-
-## Delete
-
-- ⋯ → Delete note Uses `fileManager.promptForDeletion` (Obsidian's confirm, follows the "Confirm file deletion" setting), then `trashFile` if the file still exists. Deleting the selected note closes the panel and clears the selection
 
 ## Layout Forces
 
@@ -154,9 +141,8 @@ When a new business rule is mentioned:
 - Settings carry over once: when this plugin's saved data has no review settings, `.obsidian/plugins/note-review/data.json` is read (old keys mapped) and saved here. Malformed values keep the defaults
 - Outside the graph, kept from the old plugin with the same command ids under this plugin's id (hotkeys were moved): ribbon and command Open random note to review (whole vault, current tab); commands Mark reviewed / Done / Resume / Move to archive folder, each with an "and open next" variant except Resume; note header buttons only in the mobile app, and only 🔀 (opens another random note, skipping this one): the old 📦 / ✓✓ / 📅✓ header buttons were easy to tap by mistake and Ray did not use them on desktop either; file menu Mark reviewed, Mark as done ↔ Resume reviewing, Move to archive (hidden inside the archive)
 - Archive: creates the folder when missing, keeps the file name and numbers it (`name 1.md`) when taken; a note already there is left with a notice
-- 🔀 picks uniformly among this graph's nodes that are candidates, never frontier or external nodes; it selects the node, centers on it and opens the side panel, and remembers it as the note under review
-- Done: the side panel's Done marks the note done; done notes are never candidates
-- Side panel Reviewed / Done / Archive: on the note under review, the next random note opens (skipping the one just handled); otherwise only the action runs, and an archived selected note closes the panel
+- 🔀 picks uniformly among this graph's nodes that are candidates, never frontier or external nodes; it selects the node, centers on it and opens it in the note tab
+- Done notes are never candidates. Marking reviewed / done / archived is done from the note's file menu or the commands (the graph has no buttons for it)
 - Badge (dot mode only): gray for done nodes, otherwise blue for nodes reviewed within the interval; recomputed on every data update and on metadata changes of notes on the graph
 
 ## Context Menu
@@ -169,17 +155,6 @@ When a new business rule is mentioned:
 - Hovering a node triggers `hover-link` with `targetEl: null`, `linktext` = node path — same flow as the core graph. Leaving the node sets the popover off-target (`onTarget = false; transition()`); re-hovering the same node while its popover is shown keeps it
 - Page preview ignores a Mod press after hover when `targetEl` is null, so the view re-triggers on a Ctrl/Cmd keydown (not auto-repeat) while a node is hovered, with a copy of the last pointer event carrying the modifier
 - Frontier nodes have no preview
-
-## Side Panel
-
-- The "explored" badge pill is not shown in the side panel — the toggle button alone indicates explored state
-- Internal links navigate in-panel when the target is a node in the current graph; otherwise they open in a new tab
-- Middle-click on links always opens in a new tab
-- Edit mode mounts Obsidian's internal markdown embed (`app.embedRegistry.getEmbedCreator`, same editor as Canvas file cards). Internal API: guarded at runtime; when missing, the Edit button is hidden and the panel stays read-only
-- The editor sets `useLocalPropertiesFoldState = true` so properties follow the note's own fold state (expanded unless folded in the note), not Obsidian's shared embed state that starts collapsed
-- The panel opens in edit mode by default; edit/preview mode is sticky across node selections until toggled
-- Pending edits are flushed (`save(text, true)`, debounce cancelled) before the editor is unloaded on node switch, close, or view unload — no edits lost to the embed's 2 s save debounce
-- View keyboard shortcuts are ignored when the event target is inside the side panel
 
 ## Link Visibility
 

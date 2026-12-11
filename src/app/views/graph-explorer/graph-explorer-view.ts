@@ -1,9 +1,18 @@
-import { BasesView, debounce, Notice, parseYaml, Platform, setIcon, TFile } from 'obsidian'
-import type { Debouncer, HoverParent, HoverPopover, QueryController } from 'obsidian'
+import {
+    BasesView,
+    debounce,
+    FileView,
+    Notice,
+    parseYaml,
+    Platform,
+    setIcon,
+    TFile
+} from 'obsidian'
+import type { Debouncer, HoverParent, HoverPopover, QueryController, WorkspaceLeaf } from 'obsidian'
 import type { GraphExplorerPlugin } from '../../plugin'
 import { GRAPH_EXPLORER_VIEW_TYPE } from './graph-explorer.constants'
 import { GraphCanvas } from '../../components/graph-canvas'
-import { GraphSidePanel } from '../../components/graph-side-panel'
+import { NoteLeaves } from '../../services/note-leaves'
 import { GraphCardLayer } from '../../components/graph-card-layer'
 import {
     clampCardFontSize,
@@ -125,7 +134,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private containerEl: HTMLElement
     private viewEl: HTMLElement | null = null
     private graphCanvas: GraphCanvas | null = null
-    private sidePanel: GraphSidePanel | null = null
+    private noteLeaves: NoteLeaves<WorkspaceLeaf> | null = null
     private controls: GraphControls | null = null
     private zoomControls: GraphZoomControls | null = null
     private minimap: GraphMinimap | null = null
@@ -136,7 +145,6 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     /** Selected node id; drives revealing its neighbors outside the base */
     private selectedNodeId: string | null = null
     /** The note the graph's random review last opened; acting on it opens the next one */
-    private reviewingId: string | null = null
     /** HoverParent: the Page preview popover currently owned by this view */
     hoverPopover: HoverPopover | null = null
     private lastHoverLink: string | null = null
@@ -156,7 +164,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private groupMembers: Map<string, Set<string>> = new Map()
     /** `canvasGroups` as last read or written, to notice edits made elsewhere */
     private groupsRaw: string | null = null
-    /** Timer for opening the side panel on a second click of the selected note */
+    /** Timer for opening the note tab on a second click of the selected note */
     private pendingPanelOpen: number | null = null
     /** Note just created from the graph; selected and opened once Bases reports it */
     private pendingNewNotePath: string | null = null
@@ -192,14 +200,13 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         // Write a pending camera save before the view goes away
         this.saveCamera.run()
         this.graphCanvas?.unload()
-        this.sidePanel?.unload()
         this.controls?.unload()
         this.zoomControls?.unload()
         this.minimap?.unload()
         this.legend?.unload()
         this.contextMenu?.unload()
         this.graphCanvas = null
-        this.sidePanel = null
+        this.noteLeaves = null
         this.controls = null
         this.zoomControls = null
         this.minimap = null
@@ -263,7 +270,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             onMoveEnd: (id, x, y) => this.handleNodeDragEnd(id, x, y),
             onResizeEnd: (id, size) => this.setCard(id, size),
             onClose: (id) => this.setCard(id, null),
-            onOpenInPanel: (id) => void this.moveCardToSidePanel(id)
+            onOpenInPanel: (id) => void this.moveCardToNoteTab(id)
         })
         this.addChild(this.cardLayer)
 
@@ -384,20 +391,32 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.contextMenu = new GraphContextMenu(graphArea)
         this.addChild(this.contextMenu)
 
-        // Side panel
-        this.sidePanel = new GraphSidePanel(this.viewEl, this.app, {
-            onToggleExplored: (node) => void this.handleToggleExplored(node),
-            onSetMaturity: (node, maturity) => void this.handleSetMaturity(node, maturity),
-            onClose: () => this.handleBackgroundClick(),
-            onNavigateToNode: (nodeId) => this.handleNavigateToNode(nodeId),
-            onCompareClose: () => this.saveComparePath(null),
-            onDelete: (file) => void this.deleteNote(file),
-            onMarkReviewed: (file) => void this.markReviewed(file),
-            onArchive: (file) => void this.archiveNote(file),
-            onMarkDone: (file) => void this.markDone(file),
-            onRandomReview: (currentId) => this.openRandomReview(currentId)
+        // Notes open in ordinary Obsidian tabs beside the graph
+        const workspace = this.app.workspace
+        this.noteLeaves = new NoteLeaves<WorkspaceLeaf>({
+            newSideLeaf: () =>
+                Platform.isPhone
+                    ? workspace.getLeaf('tab')
+                    : workspace.getLeaf('split', 'vertical'),
+            splitBelow: (leaf) => workspace.createLeafBySplit(leaf, 'horizontal'),
+            isAttached: (leaf) => {
+                let found = false
+                workspace.iterateAllLeaves((l) => {
+                    if (l === leaf) found = true
+                })
+                return found
+            }
         })
-        this.addChild(this.sidePanel)
+        this.registerEvent(
+            workspace.on('active-leaf-change', (leaf) => this.noteLeaves?.noteActivated(leaf))
+        )
+        // Following a link inside a note tab moves the graph's selection along
+        this.registerEvent(
+            workspace.on('file-open', (file) => {
+                if (!file || !this.noteLeaves?.owns(workspace.getMostRecentLeaf())) return
+                if (file.path !== this.selectedNodeId) this.handleNavigateToNode(file.path, false)
+            })
+        )
 
         // Keyboard events
         this.registerDomEvent(this.viewEl, 'keydown', (e) => this.handleKeyDown(e))
@@ -484,7 +503,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         }
     }
 
-    /** Re-selects the saved note after the first render; reopens the side panel if it was open. */
+    /** Re-selects the saved note after the first render; takes back its note tab if it was open. */
     private restoreSelection(): void {
         if (!this.selectedNodeId) return
         const node = this.currentGraphData.nodes.find((n) => n.id === this.selectedNodeId)
@@ -494,38 +513,28 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         }
         this.graphCanvas?.setSelectedNode(node.id)
         if (this.getLocal('sidePanelOpen') !== true) return
-        void this.sidePanel?.showNode(node)
-        const comparePath = this.getLocal('sidePanelCompare')
-        const compareFile =
-            typeof comparePath === 'string'
-                ? this.app.vault.getAbstractFileByPath(comparePath)
-                : null
-        if (compareFile instanceof TFile) void this.sidePanel?.showCompare(compareFile)
+        // Obsidian restores the tab itself; take it back as the graph's note tab
+        this.app.workspace.iterateAllLeaves((leaf) => {
+            if (leaf.view instanceof FileView && leaf.view.file?.path === node.id) {
+                this.noteLeaves?.adopt(leaf)
+            }
+        })
     }
 
-    /** Opens a note below the side panel's note; opens the panel first when it is closed. */
+    /** Opens a note in a tab under the note tab; opens the note tab first when there is none. */
     private openInLowerPanel(node: GraphNode): void {
-        if (!this.sidePanel?.isVisible()) {
-            this.selectNode(node.id)
-            this.openSidePanel(node)
-            return
-        }
         const file = this.app.vault.getAbstractFileByPath(node.id)
         if (!(file instanceof TFile)) return
-        void this.sidePanel.showCompare(file)
-        this.saveComparePath(file.path)
+        if (!this.noteLeaves?.isOpen()) this.selectNode(node.id)
+        void this.noteLeaves?.openBelow(file)
+        if (this.getLocal('sidePanelOpen') !== true) this.setLocal({ sidePanelOpen: true })
     }
 
-    private saveComparePath(path: string | null): void {
-        const value = path ?? ''
-        if ((this.getLocal('sidePanelCompare') ?? '') !== value) {
-            this.setLocal({ sidePanelCompare: value })
-        }
-    }
-
-    /** Opens the side panel on a note and remembers that it is open. */
+    /** Opens the note in the tab beside the graph and remembers that it is open. */
     private openSidePanel(node: GraphNode): void {
-        void this.sidePanel?.showNode(node)
+        const file = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
+        if (!(file instanceof TFile)) return
+        void this.noteLeaves?.open(file)
         if (this.getLocal('sidePanelOpen') !== true) this.setLocal({ sidePanelOpen: true })
     }
 
@@ -534,12 +543,6 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.setConfig('nodeDisplay', next)
         this.graphCanvas?.setNodeDisplay(next)
         this.zoomControls?.setNodeDisplay(next)
-    }
-
-    private closeSidePanel(): void {
-        this.sidePanel?.hide()
-        this.saveComparePath(null)
-        if (this.getLocal('sidePanelOpen') === true) this.setLocal({ sidePanelOpen: false })
     }
 
     /** Debounced: zoom/pan ends fire in bursts; saved only on change. */
@@ -880,11 +883,6 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const stats = this.computeStats()
         this.controls?.updateStats(stats)
 
-        // Update side panel with current graph node paths
-        const nodePaths = new Set<string>(
-            this.currentGraphData.nodes.filter((n) => !n.frontier).map((n) => n.id)
-        )
-        this.sidePanel?.setGraphNodePaths(nodePaths)
         this.cardLayer?.sync(this.expandedCards)
 
         // Apply search highlight if active
@@ -957,7 +955,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     // ── Node events ───────────────────────────────────────────
 
     /**
-     * Selects the note; the side panel follows only when it is already open.
+     * Selects the note; the note tab follows only when it is already open.
      * Clicking the already selected note again opens the panel, after a short
      * wait so the first click of a double-click (expand as card) does not.
      */
@@ -966,15 +964,10 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.cancelPendingPanelOpen()
         const wasSelected = this.selectedNodeId === node.id
         this.selectNode(node.id)
-        if (this.sidePanel?.isVisible()) {
-            // The note that last had the cursor follows the click
+        if (this.noteLeaves?.isOpen()) {
+            // The tab that last had the cursor follows the click
             const file = node.frontier ? null : this.app.vault.getAbstractFileByPath(node.id)
-            if (this.sidePanel.isLowerActive() && file instanceof TFile) {
-                void this.sidePanel.showCompare(file)
-                this.saveComparePath(file.path)
-            } else {
-                void this.sidePanel.showNode(node)
-            }
+            if (file instanceof TFile) void this.noteLeaves.follow(file)
         } else if (wasSelected) {
             this.pendingPanelOpen = window.setTimeout(() => {
                 this.pendingPanelOpen = null
@@ -1044,8 +1037,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.setCard(node.id, node.id in this.expandedCards ? null : DEFAULT_CARD_SIZE)
     }
 
-    /** Card header button: show the note in the side panel and collapse its card. */
-    private async moveCardToSidePanel(path: string): Promise<void> {
+    /** Card header button: show the note in the tab beside the graph and collapse its card. */
+    private async moveCardToNoteTab(path: string): Promise<void> {
         const node = this.graphCanvas?.getNode(path)
         if (!node) return
         // Save the card's edits first so the panel's editor loads them
@@ -1070,15 +1063,14 @@ export class GraphExplorerView extends BasesView implements HoverParent {
     private handleBackgroundClick(): void {
         this.contextMenu?.hide()
         this.selectNode(null)
-        this.closeSidePanel()
     }
 
-    private handleNavigateToNode(nodeId: string): void {
+    private handleNavigateToNode(nodeId: string, open = true): void {
         const node = this.currentGraphData.nodes.find((n) => n.id === nodeId)
         if (!node) return
         this.selectNode(node.id)
         this.graphCanvas?.centerOnNode(node)
-        this.openSidePanel(node)
+        if (open) this.openSidePanel(node)
     }
 
     private async handleToggleExplored(node: GraphNode): Promise<void> {
@@ -1091,9 +1083,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
         await setNoteExplored(this.app, file, exploredProperty, newExplored)
 
-        // Update graph node and side panel immediately (optimistic)
+        // Update the graph node immediately (optimistic)
         node.explored = newExplored
-        this.sidePanel?.updateExploredState(newExplored)
 
         log(`Toggled explored: ${node.name} -> ${String(newExplored)}`, 'debug')
     }
@@ -1108,7 +1099,6 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
         // Optimistic update
         node.maturity = maturity
-        this.sidePanel?.updateMaturityState(maturity)
 
         log(`Set maturity: ${node.name} -> ${maturity}`, 'debug')
     }
@@ -1187,7 +1177,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         const actions: ContextMenuAction[] = []
 
         actions.push({
-            label: 'Open in side panel',
+            label: 'Open to the right',
             icon: '\u25E8',
             callback: () => {
                 this.selectNode(node.id)
@@ -1202,7 +1192,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                 callback: () => this.promptNewNote(node, null)
             })
             actions.push({
-                label: 'Open below in side panel',
+                label: 'Open below',
                 icon: '\u2B13',
                 callback: () => this.openInLowerPanel(node)
             })
@@ -1538,7 +1528,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         this.graphCanvas?.setReviewState(reviewed, done)
     }
 
-    /** Selects a random note on this graph that is due for review and shows it in the side panel. */
+    /** Selects a random note on this graph that is due for review and opens it beside the graph. */
     private openRandomReview(skipId: string | null = null): void {
         const review = this.plugin.noteReview
         const node = pickReviewNode(
@@ -1550,46 +1540,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             new Notice('No note on this graph is due for review')
             return
         }
-        this.reviewingId = node.id
         this.handleNavigateToNode(node.id)
-    }
-
-    private async markReviewed(file: TFile): Promise<void> {
-        const reviewing = this.reviewingId === file.path
-        await this.plugin.noteReview.markReviewed(file)
-        if (reviewing) this.openRandomReview(file.path)
-    }
-
-    private async markDone(file: TFile): Promise<void> {
-        const reviewing = this.reviewingId === file.path
-        await this.plugin.noteReview.setDone(file, true)
-        if (reviewing) this.openRandomReview(file.path)
-    }
-
-    private async archiveNote(file: TFile): Promise<void> {
-        const from = file.path
-        const reviewing = this.reviewingId === from
-        if (!(await this.plugin.noteReview.archive(file))) return
-        if (reviewing) {
-            this.openRandomReview(from)
-        } else if (this.selectedNodeId === from) {
-            this.closeSidePanel()
-            this.selectNode(null)
-        }
-    }
-
-    /** Deletes through Obsidian's confirm dialog (follows the "Confirm file deletion" setting). */
-    private async deleteNote(file: TFile): Promise<void> {
-        const confirmed = await this.app.fileManager.promptForDeletion(file)
-        if (!confirmed) return
-        // The API docs only promise the prompt, not the deletion
-        if (this.app.vault.getAbstractFileByPath(file.path)) {
-            await this.app.fileManager.trashFile(file)
-        }
-        if (this.selectedNodeId === file.path) {
-            this.closeSidePanel()
-            this.selectNode(null)
-        }
     }
 
     /** The selected note, unless it is unresolved or open as a card (the card covers it). */
@@ -1673,7 +1624,7 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         return found
     }
 
-    /** Selects the just-created note and opens it in the side panel once it is in the graph. */
+    /** Selects the just-created note and opens it beside the graph once it is in the graph. */
     private openPendingNewNote(): void {
         const path = this.pendingNewNotePath
         if (!path || !this.currentGraphData.nodes.some((n) => n.id === path)) return
@@ -1769,8 +1720,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
         if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
             return
         }
-        // Don't capture while typing in the side panel editor (Tab, Enter, arrows, Escape)
-        if (e.target instanceof HTMLElement && e.target.closest('.gr-side-panel, .gr-card')) {
+        // Don't capture while typing in a card editor (Tab, Enter, arrows, Escape)
+        if (e.target instanceof HTMLElement && e.target.closest('.gr-card')) {
             return
         }
 

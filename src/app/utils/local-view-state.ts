@@ -8,7 +8,6 @@ export interface LocalViewState {
     camera?: string
     selectedNode?: string | null
     sidePanelOpen?: boolean
-    sidePanelCompare?: string
     leftPanelHidden?: boolean
 }
 
@@ -18,7 +17,6 @@ export const LOCAL_VIEW_KEYS: readonly LocalViewKey[] = [
     'camera',
     'selectedNode',
     'sidePanelOpen',
-    'sidePanelCompare',
     'leftPanelHidden'
 ]
 
@@ -35,7 +33,6 @@ export function parseLocalViewState(raw: unknown): LocalViewState {
     if (typeof r['selectedNode'] === 'string' || r['selectedNode'] === null)
         out.selectedNode = r['selectedNode']
     if (typeof r['sidePanelOpen'] === 'boolean') out.sidePanelOpen = r['sidePanelOpen']
-    if (typeof r['sidePanelCompare'] === 'string') out.sidePanelCompare = r['sidePanelCompare']
     if (typeof r['leftPanelHidden'] === 'boolean') out.leftPanelHidden = r['leftPanelHidden']
     return out
 }

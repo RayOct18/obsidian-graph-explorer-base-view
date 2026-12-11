@@ -20,7 +20,7 @@ export interface GraphCardLayerCallbacks {
     onMoveEnd: (id: string, x: number, y: number) => void
     onResizeEnd: (id: string, size: CardSize) => void
     onClose: (id: string) => void
-    /** Show the note in the side panel instead of the card */
+    /** Show the note in the tab beside the graph instead of the card */
     onOpenInPanel: (id: string) => void
 }
 
@@ -126,8 +126,8 @@ export class GraphCardLayer extends Component {
             text: '\u25E8',
             cls: 'gr-card__btn clickable-icon',
             attr: {
-                'aria-label': 'Open in side panel (collapses the card)',
-                'title': 'Open in side panel (collapses the card)'
+                'aria-label': 'Open to the right (collapses the card)',
+                'title': 'Open to the right (collapses the card)'
             }
         })
         const closeBtn = header.createEl('button', {

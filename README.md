@@ -1,19 +1,18 @@
 # Graph Review
 
-A **custom Bases view** that draws your notes as an interactive graph, with editable note cards, a side panel, groups, and a built-in **random note review**: pick a note due for review, then mark it reviewed, done (never again) or move it to an archive folder.
+A **custom Bases view** that draws your notes as an interactive graph, with editable note cards, notes opening in a tab beside it, groups, and a built-in **random note review**: pick a note due for review, then mark it reviewed, done (never again) or move it to an archive folder.
 
 > [!NOTE]
 > Graph Review is built on [Graph Explorer Base View](https://github.com/dsebastien/obsidian-graph-explorer-base-view) by **Sébastien Dubois**, used under the MIT license. The original plugin's graph, Bases integration, explored and maturity tracking and settings are his work; Graph Review is maintained by [Ray Xie](https://github.com/RayOct18). Please report problems with Graph Review here, not to the original project.
 >
 > **Added in Graph Review**
 >
-> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive buttons in the side panel, in the file menu and as commands, and review badges on the graph.
+> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive in the file menu and as commands, and review badges on the graph.
 > - **Note cards on the graph** — double-click a node to expand it into an editable card that scales with the zoom and pushes other nodes aside. Cards are remembered per view; a **Card** slider sets their text size, and properties start collapsed.
-> - **Click to select, click again for the side panel** — the first click only selects a node; a second click on the selected node opens the side panel. A card's button moves its note into the side panel.
-> - **Two notes in the side panel** — open a second note below the first to compare and edit both.
+> - **Click to select, click again to open** — the first click only selects a node; a second click opens it in an ordinary Obsidian tab beside the graph, reused for every note. Open below puts a second note under it.
 > - **Groups** — outline notes by folder, tag, property value or by hand; groups pull their notes together.
-> - **Phone and touch** — long-press menus, and a full-screen side panel that opens for reading on a phone.
-> - **Remembered view state** — slider values and other settings are saved per view; camera, selected node, side panel and left panel are remembered per view on each device.
+> - **Phone and touch** — long-press menus; on a phone notes open in a new tab.
+> - **Remembered view state** — slider values and other settings are saved per view; camera, selected node, note tab and left panel are remembered per view on each device.
 > - **Legend lists property values** — when coloring by a property such as `status`, the legend shows each value with its color and note count.
 
 The view renders notes as an interactive force-directed graph — purpose-built for exploring, tracking and growing a knowledge base note by note.
@@ -43,12 +42,9 @@ Where Obsidian's built-in graph shows the whole vault, Graph Review works on top
 - Smooth fade transitions on hover and selection — unconnected nodes dim to keep focus on what matters.
 - Keyboard navigation: Tab, arrow keys, Enter, Escape.
 
-### Side panel
+### Note tab
 
-- Click a node to select it; click the selected node again to open its rendered content in a resizable right-side panel.
-- Header badges surface key metadata (external, frontier, wiki role, confidence, graduated count, tags).
-- Toggle explored and change maturity level directly from the panel.
-- Edit the note in place with Obsidian's own editor (pencil / book icon toggles Edit and Preview).
+- Click a node to select it; click the selected node again to open it in an ordinary Obsidian tab split to the right of the graph. Later clicks reuse that tab, and links followed in it move the graph's selection.
 - Ctrl/Cmd + hover a node for Obsidian's page preview (toggle the Ctrl requirement under Settings → Page preview → Graph Review).
 - Double-click a node to expand it into an editable card on the graph; cards scale with the zoom, push other nodes aside and are remembered per view.
 - Selecting a note reveals its linked notes that the Base filter excludes (e.g. finished tasks), so you can see the full context of one note without widening the filter.
@@ -75,7 +71,7 @@ Where Obsidian's built-in graph shows the whole vault, Graph Review works on top
 
 ### Context menu
 
-- Right-click a node for quick actions: open in side panel, new linked note, expand as card, toggle explored, set maturity (submenu), copy wikilink.
+- Right-click a node for quick actions: open to the right, new linked note, expand as card, toggle explored, set maturity (submenu), copy wikilink.
 - Right-click empty canvas to create a new note at that spot; click + under the selected note to add a linked note. New notes (also from any base's New button) go to the base's `newNoteFolder` or its only `file.inFolder()` folder.
 - Show nodes as title boxes instead of dots (view option).
 
