@@ -26,23 +26,45 @@ Global settings available in **Settings > Community plugins > Graph Explorer Bas
 
 Each Base view instance has its own settings, initialized from plugin defaults at creation time. Access these via the Base view's configuration:
 
-| Option                                                   | Type     | Default     | Description                                                                                      |
-| -------------------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| Explored property name                                   | text     | from plugin | Frontmatter property for explored status                                                         |
-| Maturity property name                                   | text     | from plugin | Frontmatter property for maturity level                                                          |
-| Graduated notes property name                            | text     | from plugin | Frontmatter property for graduated notes list                                                    |
-| Show linked notes outside the base                       | toggle   | from plugin | Include nodes linked from the Base but not matching its query                                    |
-| Show linked notes outside the base for the selected note | toggle   | on          | On selection, reveal the selected note's neighbors (both link directions) that the Base excludes |
-| Show frontier nodes (unresolved links)                   | toggle   | from plugin | Show placeholder nodes for links to non-existent notes                                           |
-| Draw edges from                                          | dropdown | from plugin | All links, frontmatter links only, or body links only                                            |
-| Filter by explored status                                | dropdown | from plugin | Show all notes, explored only, or unexplored only                                                |
-| Color nodes by                                           | dropdown | from plugin | Property used for node coloring                                                                  |
-| Color property name                                      | text     | —           | Frontmatter property to color by when Color nodes by is Property… (shown only then)              |
-| Size nodes by                                            | dropdown | from plugin | Property used for node sizing                                                                    |
-| Node spacing                                             | slider   | from plugin | Force repulsion strength between nodes (200–5000)                                                |
-| View preset                                              | dropdown | from plugin | Apply a built-in preset configuration                                                            |
+| Option                                                   | Type     | Default     | Description                                                                                                                                                              |
+| -------------------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Explored property name                                   | text     | from plugin | Frontmatter property for explored status                                                                                                                                 |
+| Maturity property name                                   | text     | from plugin | Frontmatter property for maturity level                                                                                                                                  |
+| Graduated notes property name                            | text     | from plugin | Frontmatter property for graduated notes list                                                                                                                            |
+| Show linked notes outside the base                       | toggle   | from plugin | Include nodes linked from the Base but not matching its query                                                                                                            |
+| Show linked notes outside the base for the selected note | toggle   | on          | On selection, reveal the selected note's neighbors (both link directions) that the Base excludes                                                                         |
+| Show frontier nodes (unresolved links)                   | toggle   | from plugin | Show placeholder nodes for links to non-existent notes                                                                                                                   |
+| Draw edges from                                          | dropdown | from plugin | All links, frontmatter links only, or body links only                                                                                                                    |
+| Filter by explored status                                | dropdown | from plugin | Show all notes, explored only, or unexplored only                                                                                                                        |
+| Color nodes by                                           | dropdown | from plugin | Property used for node coloring                                                                                                                                          |
+| Color property name                                      | text     | —           | Frontmatter property to color by when Color nodes by is Property… (shown only then). A Base property id such as `formula.stage` uses the Base's value, formulas included |
+| Size nodes by                                            | dropdown | from plugin | Connection count, uniform, or Property…                                                                                                                                  |
+| Size property                                            | property | —           | Number (or formula giving one) to size by when Size nodes by is Property…; larger value, larger node                                                                     |
+| Ring nodes where                                         | property | none        | Notes whose value is true get a pink ring; pick a formula to ring any condition                                                                                          |
+| Label prefix                                             | property | none        | Shown before each note's name in labels and title boxes, e.g. `P1 · Fix login`                                                                                           |
+| Node spacing                                             | slider   | from plugin | Force repulsion strength between nodes (200–5000)                                                                                                                        |
+| View preset                                              | dropdown | from plugin | Apply a built-in preset configuration                                                                                                                                    |
 
 All view options inherit their initial value from plugin settings. After that, they are independent — changing plugin settings does not affect existing views.
+
+## Several things in one graph
+
+Color, size and the ring can each follow a different Base property, formulas included, so one graph can show several things at once. The meaning lives in the Base, not the plugin. For example, a task board:
+
+```yaml
+formulas:
+    urgency: if(priority == "P0", 4, if(priority == "P1", 3, if(priority == "P2", 2, 1)))
+    waiting_on_me: ready != true && ["Plan", "Implement", "Review"].contains(status)
+views:
+    - type: graph-review
+      colorBy: status
+      sizeBy: property
+      sizeProperty: formula.urgency
+      ringProperty: formula.waiting_on_me
+      labelProperty: note.priority
+```
+
+Color shows the stage, larger nodes are more urgent, a ring marks what waits on you, and each label starts with the priority.
 
 ## View presets
 

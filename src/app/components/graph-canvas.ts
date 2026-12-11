@@ -3,6 +3,7 @@ import { isMacContextClick } from '../utils/context-click'
 import { LongPress } from '../utils/long-press'
 import { DEFAULT_SETTINGS } from '../types/plugin-settings.intf'
 import ForceGraph from 'force-graph'
+import { isPropertyId } from '../utils/bases-values'
 import type {
     GraphData,
     GraphNode,
@@ -44,6 +45,9 @@ import {
     type NodeDisplay,
     type TitleBoxLayout
 } from '../utils/title-box'
+
+/** The ring property's color: distinct from selection (violet), focus (amber), batch (blue) and explored (green) */
+export const RING_COLOR = 'rgba(236, 72, 153, 0.95)'
 
 export interface GraphCanvasCallbacks {
     onNodeClick: (node: GraphNode) => void
@@ -176,6 +180,8 @@ export class GraphCanvas extends Component {
     // Visualization config
     private colorByProperty = 'explored'
     private sizeByProperty = 'connections'
+    private ringProperty: string | null = null
+    private labelProperty: string | null = null
     private nodeSpacing = DEFAULT_SETTINGS.nodeSpacing
     private linkPull = LINK_PULL_DEFAULT
     private nodeScale = DISPLAY_SCALE_DEFAULT
@@ -1132,6 +1138,25 @@ export class GraphCanvas extends Component {
         this.rebuildSizeRange(this.nodeList)
     }
 
+    /** Ring notes whose value of this Base property is truthy; null for no ring */
+    setRingBy(property: string | null): void {
+        this.ringProperty = property
+    }
+
+    /** Put this property's value before each note's name in labels and title boxes; null for none */
+    setLabelPrefix(property: string | null): void {
+        this.labelProperty = property
+    }
+
+    /** The note's name as labels and title boxes show it: the label prefix value, if any, then the name */
+    private getDisplayName(node: GraphNode): string {
+        if (!this.labelProperty || node.external || node.frontier) return node.name
+        const prefix = isPropertyId(this.labelProperty)
+            ? node.values?.(this.labelProperty).text
+            : this.getPropertyValue(node, this.labelProperty)
+        return prefix ? `${prefix} · ${node.name}` : node.name
+    }
+
     // ── Keyboard navigation ───────────────────────────────────
 
     focusNextNode(): void {
@@ -1392,6 +1417,7 @@ export class GraphCanvas extends Component {
         //   1. Hover glow:  ringGap * 1.5
         //   2. Selected:    ringGap * 2.5
         //   3. Focus/Batch: ringGap * 3.5
+        //   4. Ring property: ringGap * 4.5
 
         // Glow on hover
         if (isHovered) {
@@ -1428,6 +1454,17 @@ export class GraphCanvas extends Component {
             ctx.setLineDash([3 / globalScale, 3 / globalScale])
             ctx.stroke()
             ctx.setLineDash([])
+        }
+
+        // Ring property: solid ring in the outermost slot, outside batch selection
+        if (this.isRinged(node)) {
+            ctx.beginPath()
+            ctx.arc(x, y, size + ringGap * 4.5, 0, 2 * Math.PI)
+            ctx.globalAlpha = alpha
+            ctx.strokeStyle = RING_COLOR
+            ctx.lineWidth = ringWidth * 2
+            ctx.stroke()
+            ctx.globalAlpha = 1
         }
 
         // Main shape: explored = solid fill + green border, unexplored = hollow outline
@@ -1542,7 +1579,9 @@ export class GraphCanvas extends Component {
             const fontSize = Math.max(((isPrimary ? 18 : 15) * t) / globalScale, 3)
             const roleIcon = this.getRoleIcon(node.wikiRole)
             this.pendingLabels.push({
-                text: roleIcon ? `${roleIcon} ${node.name}` : node.name,
+                text: roleIcon
+                    ? `${roleIcon} ${this.getDisplayName(node)}`
+                    : this.getDisplayName(node),
                 font: `${isPrimary ? 'bold ' : ''}${fontSize}px sans-serif`,
                 alpha: (isPrimary ? 1 : 0.7) * alpha,
                 x,
@@ -1652,7 +1691,8 @@ export class GraphCanvas extends Component {
     /** Box for a node's title in screen px, cached per title and text size (bold text is measured too). */
     private getTitleBox(node: GraphNode): TitleBoxLayout {
         const metrics = titleBoxMetrics(this.textScale)
-        const key = `${node.name}|${metrics.fontSize}`
+        const name = this.getDisplayName(node)
+        const key = `${name}|${metrics.fontSize}`
         const cached = this.titleBoxes.get(node.id)
         if (cached?.key === key) return cached.layout
 
@@ -1663,7 +1703,7 @@ export class GraphCanvas extends Component {
             ctx.font = this.titleFont(true)
             return ctx.measureText(text).width
         }
-        const layout = layoutTitleBox(node.name, measure, metrics)
+        const layout = layoutTitleBox(name, measure, metrics)
         this.titleBoxes.set(node.id, { key, layout })
         return layout
     }
@@ -1728,6 +1768,14 @@ export class GraphCanvas extends Component {
             ctx.setLineDash([3 * line, 3 * line])
             ctx.stroke()
             ctx.setLineDash([])
+        }
+        if (this.isRinged(node)) {
+            outline(gap * 4.5)
+            ctx.globalAlpha = alpha
+            ctx.strokeStyle = RING_COLOR
+            ctx.lineWidth = line * 3
+            ctx.stroke()
+            ctx.globalAlpha = 1
         }
 
         const faded = node.external || node.frontier
@@ -1838,8 +1886,8 @@ export class GraphCanvas extends Component {
         if (this.sizeByProperty === 'connections') {
             base = 24 + Math.min(node.connectionCount * 2.4, 48)
         } else if (this.sizeByProperty !== 'uniform') {
-            const val = node.frontmatter[this.sizeByProperty]
-            if (typeof val === 'number') {
+            const val = this.getSizeValue(node)
+            if (val != null) {
                 const range = this.sizeMax - this.sizeMin
                 const norm = range > 0 ? (val - this.sizeMin) / range : 0.5
                 base = 24 + Math.max(0, Math.min(1, norm)) * 48
@@ -2050,6 +2098,7 @@ export class GraphCanvas extends Component {
             case 'created':
                 return node.created != null ? this.getAgeCategory(node.created) : null
             default: {
+                if (isPropertyId(property)) return node.values?.(property).text ?? null
                 const raw: unknown = node.frontmatter[property]
                 // A list colors by its first item, like tags
                 const val: unknown = Array.isArray(raw) ? raw[0] : raw
@@ -2064,6 +2113,26 @@ export class GraphCanvas extends Component {
                 return null
             }
         }
+    }
+
+    /** The number a node is sized by: a Base property (formulas included) or a numeric frontmatter key */
+    private getSizeValue(node: GraphNode): number | null {
+        if (isPropertyId(this.sizeByProperty)) {
+            return node.values?.(this.sizeByProperty).number ?? null
+        }
+        const val: unknown = node.frontmatter[this.sizeByProperty]
+        return typeof val === 'number' ? val : null
+    }
+
+    /** Whether the ring property is truthy for this note; notes outside the Base are never ringed */
+    private isRinged(node: GraphNode): boolean {
+        if (!this.ringProperty || node.external || node.frontier) return false
+        return node.values?.(this.ringProperty).truthy ?? false
+    }
+
+    /** How many notes in the graph carry the ring */
+    getRingedCount(): number {
+        return this.nodeList.filter((n) => this.isRinged(n)).length
     }
 
     private getAgeCategory(timestamp: number): string {
@@ -2109,8 +2178,8 @@ export class GraphCanvas extends Component {
         let max = -Infinity
         for (const node of nodes) {
             if (node.external || node.frontier) continue
-            const val = node.frontmatter[this.sizeByProperty]
-            if (typeof val === 'number') {
+            const val = this.getSizeValue(node)
+            if (val != null) {
                 if (val < min) min = val
                 if (val > max) max = val
             }

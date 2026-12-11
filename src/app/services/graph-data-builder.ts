@@ -1,4 +1,11 @@
-import type { BasesEntry, MetadataCache, CachedMetadata, Reference } from 'obsidian'
+import type {
+    BasesEntry,
+    BasesPropertyId,
+    MetadataCache,
+    CachedMetadata,
+    Reference
+} from 'obsidian'
+import { createValueReader } from '../utils/bases-values'
 import type {
     EdgeSource,
     GraphData,
@@ -52,6 +59,7 @@ export function buildGraphData(
             created: getCreatedTimestamp(entry, metadata),
             tags: getNoteTags(metadata),
             frontmatter: getNoteFrontmatter(metadata),
+            values: createValueReader((id) => entry.getValue(id as BasesPropertyId)),
             frontier: false
         }
     })

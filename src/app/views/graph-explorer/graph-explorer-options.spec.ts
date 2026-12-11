@@ -4,7 +4,9 @@ import {
     getGraphExplorerViewOptions,
     GROUP_STRENGTH_DEFAULT,
     parseGroupStrength,
-    resolveColorBy
+    resolveColorBy,
+    resolveOptionalProperty,
+    resolveSizeBy
 } from './graph-explorer-options'
 import { DEFAULT_SETTINGS } from '../../types/plugin-settings.intf'
 import { NODE_SPACING_MAX, NODE_SPACING_MIN, NODE_SPACING_STEP } from '../../types/graph-types'
@@ -44,6 +46,45 @@ describe('resolveColorBy', () => {
         expect(resolveColorBy('property', ' status ')).toBe('status')
         expect(resolveColorBy('property', '  ')).toBe('explored')
         expect(resolveColorBy('property', undefined)).toBe('explored')
+    })
+})
+
+describe('resolveSizeBy', () => {
+    test('built-in choices pass through, connections by default', () => {
+        expect(resolveSizeBy('uniform', 'formula.x')).toBe('uniform')
+        expect(resolveSizeBy(undefined, undefined)).toBe('connections')
+    })
+
+    test('Property uses the picked property, connections while none is picked', () => {
+        expect(resolveSizeBy('property', 'formula.urgency')).toBe('formula.urgency')
+        expect(resolveSizeBy('property', '')).toBe('connections')
+        expect(resolveSizeBy('property', null)).toBe('connections')
+    })
+})
+
+describe('resolveOptionalProperty', () => {
+    test('a picked property is used, nothing picked means off', () => {
+        expect(resolveOptionalProperty('formula.waiting')).toBe('formula.waiting')
+        expect(resolveOptionalProperty(' ')).toBeNull()
+        expect(resolveOptionalProperty(undefined)).toBeNull()
+    })
+})
+
+describe('size and ring property options', () => {
+    const find = (key: string, sizeBy: unknown): BasesOptions | undefined =>
+        getGraphExplorerViewOptions(undefined, { get: () => sizeBy })
+            .filter(isOption)
+            .find((o) => o.key === key)
+
+    test('both are property pickers', () => {
+        expect(find('sizeProperty', 'property')?.type).toBe('property')
+        expect(find('ringProperty', 'property')?.type).toBe('property')
+        expect(find('labelProperty', 'property')?.type).toBe('property')
+    })
+
+    test('size property shown only while Size nodes by is Property', () => {
+        expect(find('sizeProperty', 'property')?.shouldHide?.()).toBe(false)
+        expect(find('sizeProperty', 'connections')?.shouldHide?.()).toBe(true)
     })
 })
 

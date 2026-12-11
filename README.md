@@ -35,7 +35,9 @@ Where Obsidian's built-in graph shows the whole vault, Graph Review works on top
 
 - Force-directed layout via `force-graph` on a 2D canvas.
 - Color nodes by: explored status, confidence, wiki role, maturity, creation date, tags, top-level folder or any frontmatter property (Property…, then type its name).
-- Size nodes by connection count or uniform.
+- Size nodes by connection count, uniform, or any Base property giving a number (formulas included).
+- Ring nodes where a Base property or formula is true, to mark a condition while color and size show others.
+- Put a property's value before each label (Label prefix), e.g. a priority.
 - Drag a node to pin it; **Shift+drag** moves the node together with its direct neighbors as a cluster.
 - Node positions are persisted per view.
 - Smooth fade transitions on hover and selection — unconnected nodes dim to keep focus on what matters.

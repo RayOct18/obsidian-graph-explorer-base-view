@@ -15,6 +15,23 @@ export function parseGroupStrength(raw: unknown): number {
 /** The `colorBy` value that colors by the frontmatter property typed in `colorProperty` */
 export const COLOR_BY_PROPERTY = 'property'
 
+/** The `sizeBy` value that sizes by the property picked in `sizeProperty` */
+export const SIZE_BY_PROPERTY = 'property'
+
+/** What to size by: a built-in choice, or the picked property id (`connections` while none is picked). */
+export function resolveSizeBy(sizeBy: unknown, sizeProperty: unknown): string {
+    const choice = typeof sizeBy === 'string' && sizeBy ? sizeBy : 'connections'
+    if (choice !== SIZE_BY_PROPERTY) return choice
+    const id = typeof sizeProperty === 'string' ? sizeProperty.trim() : ''
+    return id || 'connections'
+}
+
+/** A picked property id, or null when the option is empty (ring, label prefix) */
+export function resolveOptionalProperty(raw: unknown): string | null {
+    const id = typeof raw === 'string' ? raw.trim() : ''
+    return id || null
+}
+
 /** What to color by: a built-in choice, or the typed property name (`explored` while it is empty). */
 export function resolveColorBy(colorBy: unknown, colorProperty: unknown): string {
     const choice = typeof colorBy === 'string' && colorBy ? colorBy : 'explored'
@@ -107,7 +124,7 @@ export function getGraphExplorerViewOptions(
             type: 'text',
             key: 'colorProperty',
             displayName: 'Color property name',
-            placeholder: 'e.g. status',
+            placeholder: 'e.g. status or formula.stage',
             shouldHide: () => config?.get('colorBy') !== COLOR_BY_PROPERTY
         },
         {
@@ -127,8 +144,28 @@ export function getGraphExplorerViewOptions(
             default: s.defaultSizeBy,
             options: {
                 connections: 'Connection count',
-                uniform: 'Uniform size'
+                uniform: 'Uniform size',
+                [SIZE_BY_PROPERTY]: 'Property…'
             }
+        },
+        {
+            type: 'property',
+            key: 'sizeProperty',
+            displayName: 'Size property',
+            placeholder: 'A number or a formula giving one',
+            shouldHide: () => config?.get('sizeBy') !== SIZE_BY_PROPERTY
+        },
+        {
+            type: 'property',
+            key: 'ringProperty',
+            displayName: 'Ring nodes where',
+            placeholder: 'None'
+        },
+        {
+            type: 'property',
+            key: 'labelProperty',
+            displayName: 'Label prefix',
+            placeholder: 'None'
         },
         {
             type: 'slider',

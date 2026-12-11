@@ -50,7 +50,7 @@ When a new business rule is mentioned:
 - One button beside the left panel hides/shows the whole panel (controls + minimap); state saved per view on this device as `leftPanelHidden`
 - Node spacing, node size (`nodeScale`) and text size (`textScale`) sliders are persisted per view in the Base config and restored on open; missing or invalid scale values fall back to 100%, out-of-range ones are clamped to 20–300%. Link pull (`linkPull`, 0–300 %, default 100) is persisted the same way. Reset clears all five slider keys
 
-- Node rings must not overlap — each ring type has a distinct radius slot (explored innermost, then confidence, hover glow, selected, focused, batch outermost)
+- Node rings must not overlap — each ring type has a distinct radius slot (explored innermost, then confidence, hover glow, selected, focused / batch, ring property outermost)
 - Highlight transitions use smooth fade-in/fade-out (exponential convergence) rather than instant opacity changes
 - Non-connected nodes dim to 15% opacity when a node is hovered or search is active
 - A clicked (selected) note fades every node except itself and its neighbors to 0.15, and links not touching it to 0.12, until the selection clears (empty canvas click, Escape). Hovering another note shows that note's neighborhood instead while hovered
@@ -58,7 +58,12 @@ When a new business rule is mentioned:
 - Labels are drawn after all nodes, in priority order (hovered / selected / focused, then index notes, then by link count); a label that would overlap one already drawn (3 screen px gap) is skipped (`utils/label-layout.ts`)
 - Node shape is determined by wiki role and is not configurable by the user
 - `Color nodes by` → Top-level folder (`top_folder`): first folder of the note's path, `/` for notes at the vault root
-- `Color nodes by` → Property… shows `Color property name` (`colorProperty`); the typed frontmatter name is used, `explored` while empty. A list value colors by its first item
+- `Color nodes by` → Property… shows `Color property name` (`colorProperty`); the typed frontmatter name is used, `explored` while empty. A list value colors by its first item. A Bases property id (`note.x`, `formula.x`, `file.x`) reads the Base's value instead, formulas included (its text; a list colors by its whole text)
+- Base values (`GraphNode.values`) are read through `BasesEntry.getValue`, memoized per node and property (paint runs every frame; a formula must not be evaluated that often). Only notes in the Base have values; external and frontier nodes read as empty. A throwing or invalid formula reads as empty
+- `Size nodes by` → Property… shows `Size property` (`sizeProperty`, a property picker, formulas included): numbers scale between the graph's smallest and largest like the frontmatter path; anything else gets the default size. Text levels are turned into numbers by a formula in the Base, never by the plugin
+- `Ring nodes where` (`ringProperty`, property picker, empty = off): notes whose value is truthy (`Value.isTruthy()`) get a solid pink ring (`RING_COLOR`) in the outermost slot, on dots and title boxes. The legend's Node style section names the property and counts the ringed notes
+- `Label prefix` (`labelProperty`, property picker, empty = off): the value's text goes before the note's name as `<value> · <name>` in dot labels and title boxes (box size and wrapping follow the longer text). Notes without a value, and notes outside the Base, show the plain name
+- What a value means (urgent, waiting, blocked) belongs in the Base's formulas: the plugin stays generic
 - Coloring by a generic property (any `Color nodes by` value other than explored / confidence / wiki_role / maturity / created): each distinct value gets a palette color by its place in the sorted list of values (not the order notes come in), so colors stay put when notes are added or removed; only a new or vanished value can shift the others
 - The legend lists each value with its color and note count. Colors are not user-adjustable (Ray did not want that)
 

@@ -1,4 +1,5 @@
 import type { NodeObject, LinkObject } from 'force-graph'
+import type { ValueReader } from '../utils/bases-values'
 
 /** Confidence level from wiki articles */
 export type ConfidenceLevel = 'high' | 'medium' | 'low' | 'uncertain' | 'unknown'
@@ -88,6 +89,8 @@ export interface GraphNode extends NodeObject {
     tags: string[]
     /** Raw frontmatter properties for generic visualization */
     frontmatter: Record<string, unknown>
+    /** Base property values (formulas included), for notes in the Base; absent for external and frontier nodes */
+    values?: ValueReader
     /** Whether this is a frontier/red-link node (unresolved link target) */
     frontier: boolean
     /** Whether this node is batch-selected */

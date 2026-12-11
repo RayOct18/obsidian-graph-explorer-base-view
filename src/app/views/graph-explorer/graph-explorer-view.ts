@@ -38,7 +38,15 @@ import {
     withoutPositions
 } from '../../utils/canvas-groups'
 import { VALUE_PALETTE } from '../../utils/value-colors'
-import { parseGroupStrength, resolveColorBy } from './graph-explorer-options'
+import {
+    parseGroupStrength,
+    resolveColorBy,
+    resolveOptionalProperty,
+    resolveSizeBy
+} from './graph-explorer-options'
+import { RING_COLOR } from '../../components/graph-canvas'
+import { isPropertyId } from '../../utils/bases-values'
+import type { BasesPropertyId } from 'obsidian'
 import {
     localViewStateKey,
     parseLocalViewState,
@@ -614,10 +622,12 @@ export class GraphExplorerView extends BasesView implements HoverParent {
 
     private syncConfigToCanvas(): void {
         const colorBy = this.getColorBy()
-        const sizeBy = (this.config?.get('sizeBy') as string) || 'connections'
+        const sizeBy = resolveSizeBy(this.config?.get('sizeBy'), this.config?.get('sizeProperty'))
 
         this.graphCanvas?.setColorBy(colorBy)
         this.graphCanvas?.setSizeBy(sizeBy)
+        this.graphCanvas?.setRingBy(resolveOptionalProperty(this.config?.get('ringProperty')))
+        this.graphCanvas?.setLabelPrefix(resolveOptionalProperty(this.config?.get('labelProperty')))
         const spacing = this.getNodeSpacing()
         this.graphCanvas?.setNodeSpacing(spacing)
         this.controls?.setSpacingValue(spacing)
@@ -680,12 +690,41 @@ export class GraphExplorerView extends BasesView implements HoverParent {
             })
         )
         return {
-            title: `Color — ${colorBy}`,
+            title: `Color — ${this.propertyLabel(colorBy)}`,
             entries:
                 entries.length > 0
                     ? entries
                     : [{ color: 'rgba(148, 163, 184, 0.7)', label: 'No values' }]
         }
+    }
+
+    /** A property's name as the Base shows it (renamed or formula name), else the raw name */
+    private propertyLabel(name: string): string {
+        if (!isPropertyId(name)) return name
+        return this.config?.getDisplayName(name as BasesPropertyId) ?? name
+    }
+
+    /** Legend rows for the size and ring properties, when the view uses them */
+    private getPropertyStyleEntries(): LegendEntry[] {
+        const entries: LegendEntry[] = []
+        const sizeBy = resolveSizeBy(this.config?.get('sizeBy'), this.config?.get('sizeProperty'))
+        if (sizeBy !== 'connections' && sizeBy !== 'uniform') {
+            entries.push({
+                color: 'rgba(148, 163, 184, 0.7)',
+                label: `Larger = higher ${this.propertyLabel(sizeBy)}`,
+                style: 'dot'
+            })
+        }
+        const ringBy = resolveOptionalProperty(this.config?.get('ringProperty'))
+        if (ringBy) {
+            entries.push({
+                color: RING_COLOR,
+                label: `Ring = ${this.propertyLabel(ringBy)}`,
+                detail: String(this.graphCanvas?.getRingedCount() ?? 0),
+                style: 'ring'
+            })
+        }
+        return entries
     }
 
     private getLegendConfig(colorBy: string): LegendConfig {
@@ -708,7 +747,8 @@ export class GraphExplorerView extends BasesView implements HoverParent {
                     color: 'rgba(168, 85, 247, 0.9)',
                     label: 'Graduated notes',
                     style: 'dot'
-                }
+                },
+                ...this.getPropertyStyleEntries()
             ]
         })
 
