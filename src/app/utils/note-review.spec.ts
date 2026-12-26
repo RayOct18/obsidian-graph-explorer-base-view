@@ -3,6 +3,7 @@ import {
     daysSinceReviewed,
     folderPrefixes,
     isRecentlyReviewed,
+    isInExcludedFolder,
     isReviewCandidate,
     isReviewDone,
     parseFolderLines,
@@ -68,6 +69,15 @@ describe('isReviewCandidate', () => {
         expect(
             pick({ ...rules, includedFolders: [], excludedFolders: ['English/Tutor/Transcript'] })
         ).toHaveLength(8)
+    })
+
+    it('knows which notes sit in an excluded folder', () => {
+        expect(isInExcludedFolder('Work/Wistron/KnowledgeBase/Tasks/t.md', rules)).toBe(true)
+        expect(isInExcludedFolder('Work/Wistron/KnowledgeBase/k.md', rules)).toBe(false)
+        expect(isInExcludedFolder('Knowledge/a.md', rules)).toBe(false)
+        // The archive folder is not an excluded folder: notes there can still be marked
+        expect(isInExcludedFolder('Archive/k.md', rules)).toBe(false)
+        expect(isInExcludedFolder('a.md', { ...rules, excludedFolders: [' ', ''] })).toBe(false)
     })
 
     it('brings reviewed notes back with interval 0', () => {

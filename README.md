@@ -7,7 +7,7 @@ A **custom Bases view** that draws your notes as an interactive graph, with edit
 >
 > **Added in Graph Review**
 >
-> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive in the file menu and as commands, and review badges on the graph.
+> - **Note review** — a random pick of notes due for review (on the graph or from the whole vault), with Reviewed / Done / Archive as commands, and review badges on the graph.
 > - **Note cards on the graph** — double-click a node to expand it into an editable card that scales with the zoom and pushes other nodes aside. Cards are remembered per view; a **Card** slider sets their text size, and properties start collapsed.
 > - **Click to select, click again to open** — the first click only selects a node; a second click opens it in an ordinary Obsidian tab beside the graph, reused for every note. Open below puts a second note under it.
 > - **Groups** — outline notes by folder, tag, property value or by hand; groups pull their notes together.

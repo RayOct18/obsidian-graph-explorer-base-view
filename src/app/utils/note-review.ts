@@ -69,6 +69,14 @@ export function isReviewCandidate(note: ReviewNote, rules: ReviewRules, now?: Da
     return !isRecentlyReviewed(note, rules, now)
 }
 
+/**
+ * Inside one of the excluded folders. The review commands leave such notes alone,
+ * so a folder another tool owns (task files, transcripts) is never marked or archived.
+ */
+export function isInExcludedFolder(path: string, rules: ReviewRules): boolean {
+    return folderPrefixes(rules.excludedFolders).some((f) => path.startsWith(f))
+}
+
 /** Folder lists are edited one per line */
 export function parseFolderLines(text: string): string[] {
     return text

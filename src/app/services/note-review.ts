@@ -4,6 +4,7 @@ import type { GraphExplorerPlugin } from '../plugin'
 import { availableNotePath } from '../utils/new-note'
 import {
     REVIEW_DONE_VALUE,
+    isInExcludedFolder,
     isRecentlyReviewed,
     isReviewCandidate,
     isReviewDone,
@@ -15,7 +16,7 @@ import {
 /**
  * Note review: a `reviewed` date, a done state and an archive folder, plus a
  * random pick of notes due for review. Used from the graph (🔀
- * buttons, badges) and on its own through commands, the file menu and (on
+ * buttons, badges) and on its own through commands and (on
  * mobile) a 🔀 note header button. It was the standalone Note Review plugin until 2026-12-05.
  */
 export class NoteReview {
@@ -167,33 +168,6 @@ export class NoteReview {
                 if (await this.archive(f)) await this.openRandom(f)
             }
         )
-
-        plugin.registerEvent(
-            plugin.app.workspace.on('file-menu', (menu, file) => {
-                if (!(file instanceof TFile) || file.extension !== 'md') return
-                menu.addItem((item) =>
-                    item
-                        .setTitle('Mark as reviewed today')
-                        .setIcon('calendar-check')
-                        .onClick(() => void this.markReviewed(file))
-                )
-                const done = this.isDone(file.path)
-                menu.addItem((item) =>
-                    item
-                        .setTitle(done ? 'Resume reviewing' : 'Mark as done (no more review)')
-                        .setIcon(done ? 'rotate-ccw' : 'check-check')
-                        .onClick(() => void this.setDone(file, !done))
-                )
-                if (!this.inArchive(file)) {
-                    menu.addItem((item) =>
-                        item
-                            .setTitle(`Move to ${this.archiveFolder()}`)
-                            .setIcon('archive')
-                            .onClick(() => void this.archive(file))
-                    )
-                }
-            })
-        )
     }
 
     private readonly headerButtons: HTMLElement[] = []
@@ -223,6 +197,15 @@ export class NoteReview {
         }
     }
 
+    /** Notes in an excluded folder are left alone: another tool may own their properties and place */
+    private async runOnNote(file: TFile, run: (file: TFile) => Promise<void>): Promise<void> {
+        if (isInExcludedFolder(file.path, this.rules)) {
+            new Notice(`${file.basename} is in a folder excluded from review; nothing was changed`)
+            return
+        }
+        await run(file)
+    }
+
     private addNoteCommand(id: string, name: string, run: (file: TFile) => Promise<void>): void {
         this.plugin.addCommand({
             id,
@@ -230,7 +213,7 @@ export class NoteReview {
             checkCallback: (checking) => {
                 const file = this.app.workspace.getActiveFile()
                 if (!file || file.extension !== 'md') return false
-                if (!checking) void run(file)
+                if (!checking) void this.runOnNote(file, run)
                 return true
             }
         })

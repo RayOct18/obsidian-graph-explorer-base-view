@@ -193,7 +193,7 @@ export class GraphExplorerSettingTab extends PluginSettingTab {
                     },
                     {
                         name: 'Excluded folders',
-                        desc: 'One folder per line, subfolders included.',
+                        desc: 'One folder per line, subfolders included. Never picked for review, and the review commands change nothing there.',
                         control: { type: 'textarea', key: 'reviewExcludedFolders', rows: 5 }
                     }
                 ]

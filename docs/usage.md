@@ -161,7 +161,7 @@ Saved positions are keyed by file path. If a note is renamed, moved, or deleted,
 The graph can walk you through notes due for review:
 
 - **🔀** in the zoom controls picks a random note on this graph that is due for review, selects it, moves the camera to it and opens it beside the graph.
-- Mark it with the note's file menu or the commands below: **Reviewed** writes today's date to the note, **Done** takes it out of the review for good, and **Archive** moves it to the archive folder.
+- Mark it with the commands below: **Reviewed** writes today's date to the note, **Done** takes it out of the review for good, and **Archive** moves it to the archive folder.
 - Notes reviewed within the interval show a small blue check badge at the bottom right of their dot, done notes a gray one; notes without a badge are due.
 
 Which notes are due is set in **Settings → Graph Review → Note review**: the reviewed and done properties, the interval in days, the archive folder, and the folders to include (empty = whole vault) and exclude. The archive folder is never reviewed.
@@ -169,8 +169,7 @@ Which notes are due is set in **Settings → Graph Review → Note review**: the
 Review also works outside the graph:
 
 - **Open random note to review** (ribbon 🔀 and command) opens a due note from the whole vault.
-- Commands to mark the current note reviewed, done, resumed or archived, each with an "and open next" variant.
-- The same actions in a note's file menu.
+- Commands to mark the current note reviewed, done, resumed or archived, each with an "and open next" variant. They leave notes in an excluded folder alone and say so, so a folder another tool manages is never marked or moved.
 - In the mobile app, a 🔀 at the top right of every note opens another random note due for review.
 
 This replaces the separate Note Review plugin; its settings are imported the first time.
